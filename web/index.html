@@ -112,7 +112,8 @@
   .listo a.boton { display: block; margin-top: 12px; padding: 13px; border-radius: 12px; text-decoration: none; font-weight: 700; background: #1fa855; color: #fff; }
   .canal { display: block; margin: -8px 0 18px; padding: 13px; border-radius: 14px; text-align: center; text-decoration: none;
     font-weight: 700; background: #1fa855; color: #fff; box-shadow: 0 6px 24px rgba(31, 168, 85, .25); }
-  .canal[hidden], body.pausado .canal { display: none; }
+  .canal[hidden], body.pausado #canalArriba { display: none; }
+  .pausa .canal { margin: 18px 0 0; }
   .prohibido { margin: -10px 0 16px; padding: 9px 12px; border-radius: 12px; text-align: center; font-size: .88rem;
     background: rgba(224, 36, 58, .12); border: 1px solid rgba(224, 36, 58, .5); color: #ffd6db; }
   .prohibido b { color: #fff; }
@@ -150,6 +151,7 @@
   <div class="pausa">
     <b>⏸️ Página en pausa</b>
     <p>Estamos arreglando unas cosas. Vuelve más tarde para hacer tus stickers.</p>
+    <a class="canal" id="canalPausa" href="https://whatsapp.com/channel/0029Vb9BxmU5K3zZFlIwoE1e" target="_blank" rel="noopener">📢 Mientras tanto, únete al canal</a>
   </div>
   <div class="tarjeta">
     <div class="destino"><span class="punto" id="punto"></span><span id="destino">Conectando con el bot…</span><span class="fila" id="fila"></span></div>
@@ -313,7 +315,7 @@
       maxSegundos = d.maxSegundos || 20
       if (d.canal) {
         // El link del canal lo da el bot: si cambia de canal, la página se actualiza sola
-        $('canalArriba').href = $('canalListo').href = d.canal
+        $('canalArriba').href = $('canalListo').href = $('canalPausa').href = d.canal
         $('canalArriba').hidden = false
       }
       $('punto').classList.toggle('ok', conectado)
