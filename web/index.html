@@ -145,7 +145,7 @@
 <main>
   <h1><span>♦️</span> Erza-Bot-MD <span>♦️</span></h1>
   <p class="sub">Stickers con sonido desde un video</p>
-  <a class="canal" id="canalArriba" target="_blank" rel="noopener" hidden>📢 Únete al canal: ahí llegan los stickers</a>
+  <a class="canal" id="canalArriba" href="https://whatsapp.com/channel/0029Vb9BxmU5K3zZFlIwoE1e" target="_blank" rel="noopener">📢 Únete al canal: ahí llegan los stickers</a>
   <p class="prohibido">🚫 <b>Prohibido porno o gore</b></p>
 
   <div class="pausa">
@@ -186,7 +186,7 @@
     <div class="listo" id="listo">
       <b>✅ ¡Listo! Tu sticker se mandará en un momento</b>
       <p>Puede tardar entre <b>1 y 5 minutos</b>. Ya puedes salir de la página: fíjate en el canal.</p>
-      <a class="boton" id="canalListo" target="_blank" rel="noopener">📢 Unirme al canal</a>
+      <a class="boton" id="canalListo" href="https://whatsapp.com/channel/0029Vb9BxmU5K3zZFlIwoE1e" target="_blank" rel="noopener">📢 Unirme al canal</a>
     </div>
   </div>
 
@@ -316,7 +316,6 @@
       if (d.canal) {
         // El link del canal lo da el bot: si cambia de canal, la página se actualiza sola
         $('canalArriba').href = $('canalListo').href = $('canalPausa').href = d.canal
-        $('canalArriba').hidden = false
       }
       $('punto').classList.toggle('ok', conectado)
       $('destino').innerHTML = conectado ? 'Se enviará a <b></b>' : 'El bot no está conectado ahora mismo'
