@@ -113,16 +113,26 @@
   .prohibido { margin: -10px 0 16px; padding: 9px 12px; border-radius: 12px; text-align: center; font-size: .88rem;
     background: rgba(224, 36, 58, .12); border: 1px solid rgba(224, 36, 58, .5); color: #ffd6db; }
   .prohibido b { color: #fff; }
+  .pausa { display: none; padding: 26px 18px; border-radius: 18px; text-align: center;
+    background: var(--tarjeta); border: 1px solid var(--rojo); }
+  .pausa b { font-size: 1.25rem; }
+  .pausa p { margin: 10px 0 0; color: var(--gris); line-height: 1.45; }
+  body.pausado .pausa { display: block; }
+  body.pausado .tarjeta, body.pausado .prohibido, body.pausado .nota { display: none; }
   .nota { color: var(--gris); font-size: .82rem; text-align: center; margin-top: 16px; line-height: 1.5; }
   footer { text-align: center; color: var(--gris); font-size: .8rem; margin-top: 22px; }
 </style>
 </head>
-<body>
+<body class="pausado">
 <main>
   <h1><span>♦️</span> Erza-Bot-MD <span>♦️</span></h1>
   <p class="sub">Stickers con sonido desde un video</p>
   <p class="prohibido">🚫 <b>Prohibido porno o gore</b></p>
 
+  <div class="pausa">
+    <b>⏸️ Página en pausa</b>
+    <p>Estamos arreglando unas cosas. Vuelve más tarde para hacer tus stickers.</p>
+  </div>
   <div class="tarjeta">
     <div class="destino"><span class="punto" id="punto"></span><span id="destino">Conectando con el bot…</span><span class="fila" id="fila"></span></div>
 
