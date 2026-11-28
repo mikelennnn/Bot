@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Erza-Bot Stickers</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0d0708">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <!-- Estadísticas de visitas de Vercel (Web Analytics) -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments) }</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -138,6 +142,44 @@
   .info .gris { color: var(--gris); }
   .info .pregunta { margin-top: 12px; font-weight: 700; color: var(--rojo-claro); }
   .info a { color: var(--rojo-claro); }
+  /* ---------- Contador de hoy ---------- */
+  .contador { display: none; margin: -8px 0 16px; text-align: center; font-size: .92rem; color: var(--amarillo); }
+  .contador.visible { display: block; }
+  .contador b { font-size: 1.05rem; }
+  /* ---------- Instalar como app ---------- */
+  .instalar { display: none; width: 100%; margin: -6px 0 16px; padding: 11px; border-radius: 12px; font-size: .95rem;
+    background: transparent; border: 1px solid var(--borde); color: var(--texto); }
+  .instalar.visible { display: block; }
+  .ios { display: none; margin: -6px 0 16px; font-size: .82rem; color: var(--gris); text-align: center; }
+  .ios.visible { display: block; }
+  /* ---------- Vista previa estilo chat de WhatsApp ---------- */
+  .chat { position: fixed; inset: 0; z-index: 60; display: none; flex-direction: column; background: #0b141a; }
+  .chat.abierto { display: flex; }
+  .chat-cab { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: #1f2c34; color: #e9edef; }
+  .chat-cab .atras { font-size: 1.4rem; width: auto; margin: 0; padding: 0 6px; background: none; color: #e9edef; }
+  .chat-cab .avatar { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 1.2rem;
+    background: radial-gradient(circle at 50% 40%, #e0243a, #4a0f18); }
+  .chat-cab b { display: block; font-size: 1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-cab small { color: #8696a0; font-size: .78rem; }
+  .chat-fondo { flex: 1; overflow-y: auto; padding: 18px 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px;
+    background-color: #0b141a;
+    background-image: radial-gradient(rgba(255,255,255,.035) 1.5px, transparent 1.5px), radial-gradient(rgba(255,255,255,.025) 1px, transparent 1px);
+    background-size: 26px 26px, 13px 13px; background-position: 0 0, 6px 9px; }
+  .chat-fecha { align-self: center; background: #182229; color: #8696a0; font-size: .75rem; padding: 5px 10px; border-radius: 8px; }
+  .chat-msg { align-self: flex-start; display: flex; flex-direction: column; align-items: flex-start; }
+  .chat-sticker { position: relative; width: 190px; height: 190px; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; }
+  .chat-sticker:hover:not(:disabled) { background: none; }
+  .chat-sticker img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .chat-sonido { position: absolute; top: 6px; left: 6px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(11, 20, 26, .7); color: #fff; font-size: .9rem; }
+  .chat-hora { margin-top: 4px; background: rgba(11, 20, 26, .65); color: #8696a0; font-size: .72rem; padding: 3px 8px; border-radius: 8px; }
+  .chat-tip { align-self: center; margin: 0; color: #8696a0; font-size: .82rem; text-align: center; }
+  .chat-acciones { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); background: #1f2c34; }
+  .chat-acciones button { margin: 0; }
+  .chat-acciones .rehacer { background: #2a3942; }
+  .chat-acciones .rehacer:hover:not(:disabled) { background: #374953; }
+  .chat-acciones .mandar { background: #00a884; }
+  .chat-acciones .mandar:hover:not(:disabled) { background: #06cf9c; }
   footer { text-align: center; color: var(--gris); font-size: .8rem; margin-top: 22px; }
 </style>
 </head>
@@ -147,6 +189,9 @@
   <p class="sub">Stickers con sonido desde un video</p>
   <a class="canal" id="canalArriba" href="https://whatsapp.com/channel/0029Vb9BxmU5K3zZFlIwoE1e" target="_blank" rel="noopener">📢 Únete al canal: ahí llegan los stickers</a>
   <p class="prohibido">🚫 <b>Prohibido porno o gore</b></p>
+  <p class="contador" id="contador">🔥 Hoy se hicieron <b id="contadorN">0</b> stickers</p>
+  <button type="button" class="instalar" id="instalar">📲 Instalar como app</button>
+  <p class="ios" id="ios">📲 Para instalarla como app en iPhone: toca <b>Compartir</b> y luego <b>"Agregar a inicio"</b>.</p>
 
   <div class="pausa">
     <b>⏸️ Página en pausa</b>
@@ -179,13 +224,13 @@
       </div>
     </div>
 
-    <button id="enviar" disabled>Crear y enviar sticker</button>
+    <button id="enviar" disabled>Crear sticker</button>
     <div class="aviso" id="aviso">⚠️ No te salgas de la página: tu teléfono está haciendo el sticker</div>
     <div class="barra" id="barra"><i id="progreso"></i></div>
     <div class="estado" id="estado"></div>
     <div class="listo" id="listo">
-      <b>✅ ¡Listo! Tu sticker se mandará en un momento</b>
-      <p>Puede tardar entre <b>1 y 5 minutos</b>. Ya puedes salir de la página: fíjate en el canal.</p>
+      <b id="listoTit">✅ ¡Listo! Tu sticker se mandará en un momento</b>
+      <p id="listoTxt">Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.</p>
       <a class="boton" id="canalListo" href="https://whatsapp.com/channel/0029Vb9BxmU5K3zZFlIwoE1e" target="_blank" rel="noopener">📢 Unirme al canal</a>
     </div>
   </div>
@@ -201,8 +246,9 @@
           <li><b>Sigue el canal</b> con el botón verde de arriba: <b>ahí llegan los stickers</b>.</li>
           <li>Toca <b>"Elige un video"</b> y escoge uno de tu galería.</li>
           <li><b>Recorta:</b> mueve el cuadro a la parte que quieres que se vea (o usa Auto, Cuadro o Todo) y elige desde dónde empieza y cuánto dura (hasta 20 segundos).</li>
-          <li>Toca <b>"Crear y enviar sticker"</b>. <b>Tu propio celular</b> hace el sticker con sonido; no te salgas de la página mientras lo hace.</li>
-          <li>Cuando diga <b>"¡Listo!"</b> ya puedes salir: el bot lo publica en el canal en <b>1 a 5 minutos</b>.</li>
+          <li>Toca <b>"Crear sticker"</b>. <b>Tu propio celular</b> hace el sticker con sonido; no te salgas de la página mientras lo hace.</li>
+          <li>Verás una <b>vista previa como en WhatsApp</b>: toca el sticker para oírlo. Si te gusta, toca <b>"Enviar al canal"</b>; si no, <b>"Rehacer"</b>.</li>
+          <li>El bot lo publica en el canal en <b>1 a 5 minutos</b>. Si dejas la página abierta (aunque cambies de app), <b>te avisamos con una notificación</b> cuando ya esté.</li>
           <li>En el canal, deja presionado el sticker → <b>Añadir a Favoritos</b>, y úsalo en todos tus chats. Para oír el sonido, toca el sticker.</li>
         </ol>
       </div>
@@ -259,6 +305,26 @@
 
   <footer>© Mikelennn · © ErzaBot</footer>
 </main>
+
+<div class="chat" id="chat" role="dialog" aria-modal="true" aria-label="Vista previa del sticker">
+  <div class="chat-cab">
+    <button type="button" class="atras" id="chatAtras" aria-label="Atrás">←</button>
+    <div class="avatar">♥️</div>
+    <div style="min-width:0"><b id="chatNombre">〔♥️ Stickers con sonido ♥️〕</b><small>Canal · vista previa</small></div>
+  </div>
+  <div class="chat-fondo">
+    <span class="chat-fecha">HOY</span>
+    <div class="chat-msg">
+      <button type="button" class="chat-sticker" id="chatSticker" aria-label="Reproducir sticker"><img id="chatImg" alt="Tu sticker"><span class="chat-sonido" id="chatIcono">🔊</span></button>
+      <span class="chat-hora" id="chatHora"></span>
+    </div>
+    <p class="chat-tip" id="chatTip">Así se verá en el canal. <b>Toca el sticker</b> para oírlo.</p>
+  </div>
+  <div class="chat-acciones">
+    <button type="button" class="rehacer" id="chatRehacer">↩️ Rehacer</button>
+    <button type="button" class="mandar" id="chatMandar">✅ Enviar al canal</button>
+  </div>
+</div>
 
 <script type="module">
   const $ = (id) => document.getElementById(id)
@@ -320,6 +386,11 @@
       $('punto').classList.toggle('ok', conectado)
       $('destino').innerHTML = conectado ? 'Se enviará a <b></b>' : 'El bot no está conectado ahora mismo'
       if (conectado) $('destino').querySelector('b').textContent = d.grupo
+      if (d.grupo) $('chatNombre').textContent = d.grupo
+      if (d.hoy > 0) {
+        $('contadorN').textContent = d.hoy.toLocaleString('es-MX')
+        $('contador').classList.add('visible')
+      }
       $('fila').textContent = d.enFila ? `${d.enFila} enviándose` : ''
     } catch (e) {
       conectado = false
@@ -564,6 +635,85 @@
     return false
   }
 
+  // ---------- Vista previa: simula cómo se verá el sticker en el chat del canal ----------
+  // Devuelve true si la persona toca "Enviar al canal", false si toca "Rehacer" o "Atrás"
+  function vistaPrevia({ sticker, audio }) {
+    const urlImg = URL.createObjectURL(new Blob([sticker], { type: 'image/webp' }))
+    const urlAudio = audio ? URL.createObjectURL(new Blob([audio], { type: 'audio/ogg' })) : null
+    const sonido = urlAudio ? new Audio(urlAudio) : null
+    const img = $('chatImg')
+    img.src = urlImg
+    $('chatIcono').style.display = audio ? 'grid' : 'none'
+    $('chatTip').innerHTML = audio ? 'Así se verá en el canal. <b>Toca el sticker</b> para oírlo.' : 'Así se verá en el canal. Este video no tiene sonido.'
+    $('chatHora').textContent = '👁 1 · ' + new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
+    $('chat').classList.add('abierto')
+    document.body.style.overflow = 'hidden'
+    // Al tocarlo: la animación vuelve a empezar junto con el sonido (como en WhatsApp)
+    const tocar = () => {
+      img.src = ''
+      img.src = urlImg
+      if (sonido) {
+        sonido.currentTime = 0
+        sonido.play().catch(() => {})
+      }
+    }
+    $('chatSticker').addEventListener('click', tocar)
+    return new Promise((resolve) => {
+      const cerrar = (enviarlo) => {
+        $('chatSticker').removeEventListener('click', tocar)
+        sonido?.pause()
+        $('chat').classList.remove('abierto')
+        document.body.style.overflow = ''
+        setTimeout(() => { URL.revokeObjectURL(urlImg); if (urlAudio) URL.revokeObjectURL(urlAudio) }, 1000)
+        resolve(enviarlo)
+      }
+      $('chatMandar').onclick = () => {
+        // Se pide permiso para avisar cuando se publique (tiene que ser al tocar un botón)
+        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
+        cerrar(true)
+      }
+      $('chatRehacer').onclick = () => cerrar(false)
+      $('chatAtras').onclick = () => cerrar(false)
+    })
+  }
+
+  // ---------- Aviso cuando el sticker ya se publicó ----------
+  // Mientras la página siga abierta (aunque esté en segundo plano) pregunta al bot cada 5 s
+  async function avisar(titulo, cuerpo) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration()
+      const datos = { body: cuerpo, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: $('canalArriba').href } }
+      if (reg) await reg.showNotification(titulo, datos)
+      else new Notification(titulo, datos)
+    } catch (e) {}
+  }
+  async function seguirEnvio(id) {
+    if (!id) return
+    const limite = Date.now() + 30 * 60 * 1000
+    while (Date.now() < limite) {
+      await new Promise((r) => setTimeout(r, 5000))
+      let d
+      try {
+        const r = await fetch(API + '/api/estado?id=' + encodeURIComponent(id), { cache: 'no-store' })
+        if (r.status === 404) return // el bot se reinició: ya no se sabe de este sticker
+        d = await r.json()
+      } catch (e) { continue }
+      if (d.estado === 'listo') {
+        $('listoTit').textContent = '🎉 ¡Tu sticker ya está en el canal!'
+        $('listoTxt').textContent = 'Ábrelo, déjalo presionado y añádelo a Favoritos.'
+        avisar('🎉 ¡Tu sticker ya está en el canal!', 'Toca aquí para abrir el canal y guardarlo en Favoritos.')
+        return
+      }
+      if (d.estado === 'error') {
+        $('listoTit').textContent = '❌ No se pudo publicar tu sticker'
+        $('listoTxt').textContent = 'Vuelve a hacerlo en un momento.'
+        avisar('❌ No se pudo publicar tu sticker', 'Vuelve a hacerlo en un momento.')
+        return
+      }
+    }
+  }
+
   // ---------- Editor: tiempo y encuadre ----------
   const editor = $('editor'), lienzo = $('lienzo'), recuadro = $('recuadro')
   const inicio = $('inicio'), dura = $('dura')
@@ -757,6 +907,7 @@
       mostrarEstado('⏳ Ya tienes un sticker en la fila. Espera a que se mande para hacer otro', 'error')
       return
     }
+    $('listo').style.display = 'none'
     trabajando = true
     enviar.disabled = true
     archivo.disabled = true
@@ -779,9 +930,24 @@
       if (await esProhibido()) throw new Error('Ese video parece tener contenido prohibido (porno). No se puede mandar.')
       const resultado = await hacerSticker(f, { inicio: tramo().desde, duracion: Number(dura.value), recorte })
 
+      // Vista previa: la persona decide si lo manda o lo rehace
+      trabajando = false
+      aviso.style.display = 'none'
+      barra.style.display = 'none'
+      mostrarEstado('')
+      if (!(await vistaPrevia(resultado))) {
+        mostrarEstado('Ajusta el recuadro o el tiempo y vuelve a tocar "Crear sticker".')
+        vista.play().catch(() => {})
+        return
+      }
+
+      barra.style.display = 'block'
       mostrarEstado('Mandando el sticker al bot…')
       sinPorcentaje()
-      await mandar(resultado)
+      const id = await mandar(resultado)
+      $('listoTit').textContent = '✅ ¡Listo! Tu sticker se mandará en un momento'
+      $('listoTxt').innerHTML = 'Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
+      seguirEnvio(id)
 
       // Ya está en el bot: aunque se salga, se manda igual
       trabajando = false
@@ -808,6 +974,26 @@
       enviar.disabled = !(conectado && videoElegido)
     }
   })
+
+  // ---------- Instalar como app ----------
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+  let pedirInstalar = null
+  const yaInstalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault()
+    pedirInstalar = e
+    $('instalar').classList.add('visible')
+  })
+  $('instalar').addEventListener('click', async () => {
+    if (!pedirInstalar) return
+    pedirInstalar.prompt()
+    await pedirInstalar.userChoice.catch(() => {})
+    pedirInstalar = null
+    $('instalar').classList.remove('visible')
+  })
+  window.addEventListener('appinstalled', () => $('instalar').classList.remove('visible'))
+  // En iPhone no hay botón de instalar: se explica cómo hacerlo desde Safari
+  if (!yaInstalada && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('ios').classList.add('visible')
 
   info()
   setInterval(info, 15000)
