@@ -123,6 +123,20 @@
   body.pausado .pausa { display: block; }
   body.pausado .tarjeta, body.pausado .prohibido, body.pausado .nota { display: none; }
   .nota { color: var(--gris); font-size: .82rem; text-align: center; margin-top: 16px; line-height: 1.5; }
+  /* ---------- Información: cómo funciona, preguntas, privacidad, contacto ---------- */
+  .info { margin-top: 22px; display: grid; gap: 10px; }
+  .info details { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; }
+  .info summary { cursor: pointer; padding: 14px 16px; font-weight: 700; list-style: none; display: flex; align-items: center; gap: 8px; }
+  .info summary::-webkit-details-marker { display: none; }
+  .info summary::after { content: '▾'; margin-left: auto; color: var(--gris); transition: transform .2s; }
+  .info details[open] summary::after { transform: rotate(180deg); }
+  .info .cuerpo { padding: 0 16px 14px; font-size: .9rem; line-height: 1.55; color: var(--texto); }
+  .info .cuerpo p { margin: 8px 0; }
+  .info ol, .info ul { margin: 6px 0; padding-left: 20px; }
+  .info li { margin: 6px 0; }
+  .info .gris { color: var(--gris); }
+  .info .pregunta { margin-top: 12px; font-weight: 700; color: var(--rojo-claro); }
+  .info a { color: var(--rojo-claro); }
   footer { text-align: center; color: var(--gris); font-size: .8rem; margin-top: 22px; }
 </style>
 </head>
@@ -175,6 +189,72 @@
   </div>
 
   <p class="nota">El sticker lo hace <b>tu teléfono</b>, así no hay que esperar fila.<br>La primera vez se descarga el conversor (unos 30 MB), después ya queda guardado.</p>
+
+  <section class="info">
+    <details open>
+      <summary>📖 ¿Cómo funciona?</summary>
+      <div class="cuerpo">
+        <ol>
+          <li><b>Ábrela en tu navegador.</b> Si entraste desde TikTok, toca los <b>3 puntitos</b> de arriba y elige <b>"Abrir en el navegador"</b> (Chrome, Safari…). Dentro de TikTok la página puede no funcionar.</li>
+          <li><b>Sigue el canal</b> con el botón verde de arriba: <b>ahí llegan los stickers</b>.</li>
+          <li>Toca <b>"Elige un video"</b> y escoge uno de tu galería.</li>
+          <li><b>Recorta:</b> mueve el cuadro a la parte que quieres que se vea (o usa Auto, Cuadro o Todo) y elige desde dónde empieza y cuánto dura (hasta 20 segundos).</li>
+          <li>Toca <b>"Crear y enviar sticker"</b>. <b>Tu propio celular</b> hace el sticker con sonido; no te salgas de la página mientras lo hace.</li>
+          <li>Cuando diga <b>"¡Listo!"</b> ya puedes salir: el bot lo publica en el canal en <b>1 a 5 minutos</b>.</li>
+          <li>En el canal, deja presionado el sticker → <b>Añadir a Favoritos</b>, y úsalo en todos tus chats. Para oír el sonido, toca el sticker.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details>
+      <summary>❓ Preguntas frecuentes</summary>
+      <div class="cuerpo">
+        <p class="pregunta">¿Cuesta algo?</p>
+        <p>No, es gratis.</p>
+        <p class="pregunta">¿Por qué tarda en llegar mi sticker?</p>
+        <p>Los stickers de todos se mandan en fila. Arriba ves cuántos se están enviando; cuando hay mucha gente puede tardar varios minutos.</p>
+        <p class="pregunta">Me dijo "¡Listo!" pero mi sticker no llegó</p>
+        <p>Revisa que estés siguiendo <b>el canal que aparece en el botón verde</b> (si el canal cambió, el nuevo siempre está aquí). Si el bot se reinició o se desconectó, a veces se pierden los que estaban en fila: vuelve a hacerlo.</p>
+        <p class="pregunta">Mi sticker no tiene sonido</p>
+        <p>Toca el sticker para que suene. Si el video original no tenía audio, el sticker tampoco.</p>
+        <p class="pregunta">¿Por qué se ve un poco pixeleado?</p>
+        <p>WhatsApp tiene un límite de peso para los stickers. En videos largos o con mucho movimiento se baja la calidad para que quepa. Para que se vea mejor, usa un pedazo más corto.</p>
+        <p class="pregunta">Dice "Tu teléfono no pudo hacer el sticker"</p>
+        <p>Prueba con un pedazo más corto, cierra otras apps y usa Chrome. Algunos celulares con poca memoria no pueden con videos muy pesados.</p>
+        <p class="pregunta">Dice "Ya tienes un sticker en la fila"</p>
+        <p>Solo puedes tener un sticker esperando a la vez. Cuando se mande el tuyo, ya puedes hacer otro.</p>
+        <p class="pregunta">¿Por qué cambió el canal?</p>
+        <p>WhatsApp cierra canales cuando alguien publica música o videos con derechos de autor. Si pasa, abrimos otro: <b>el botón verde de esta página siempre lleva al canal actual</b>.</p>
+        <p class="pregunta">¿Qué no está permitido?</p>
+        <p>Porno, gore o contenido violento. Evita también canciones o audios famosos: por derechos de autor nos pueden cerrar el canal.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>🔒 Política de privacidad</summary>
+      <div class="cuerpo">
+        <ul>
+          <li><b>Tu video no se sube a ningún lado.</b> Se procesa dentro de tu celular, en el navegador. Solo se envía el sticker ya terminado (la imagen animada y su audio).</li>
+          <li><b>Los stickers se publican en un canal público de WhatsApp</b>, así que cualquiera que siga el canal puede verlos, guardarlos y reenviarlos. No hagas stickers de cosas que no quieras que se vean.</li>
+          <li><b>No pedimos tu nombre, número ni correo.</b> Tu navegador guarda un código al azar solo para limitar a un sticker en fila por persona.</li>
+          <li>Mientras espera su turno, el sticker se guarda un momento en el servidor del bot y <b>se borra al mandarse</b>.</li>
+          <li>Usamos <b>Vercel Web Analytics</b> para contar visitas de forma anónima (país, tipo de dispositivo), sin cookies.</li>
+          <li>El conversor y el detector de contenido prohibido se descargan de <b>jsDelivr</b> (un servicio público) y funcionan dentro de tu celular.</li>
+          <li>Si quieres que quitemos un sticker del canal, escríbenos al correo de contacto.</li>
+        </ul>
+        <p class="gris">Esta página no está afiliada a WhatsApp ni a Meta.</p>
+      </div>
+    </details>
+
+    <details>
+      <summary>✉️ Contacto</summary>
+      <div class="cuerpo">
+        <p>¿Dudas, problemas o quieres que quitemos un sticker? Escríbenos a:</p>
+        <p><a href="mailto:erzabotmd@gmail.com"><b>erzabotmd@gmail.com</b></a></p>
+      </div>
+    </details>
+  </section>
+
   <footer>© Mikelennn · © ErzaBot</footer>
 </main>
 
