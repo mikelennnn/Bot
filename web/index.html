@@ -331,6 +331,15 @@
   // La página puede estar en Vercel o en el propio bot: los stickers siempre van al bot
   const BOT = 'https://or81eiv6z8c6-production-x4lcttoj.us-central1.suga.run'
   const API = location.origin === BOT ? '' : BOT
+  // Página prioritaria: la sirve el bot en /vip/<clave>; sus stickers pasan primero y van a este número
+  const VIP = location.origin === BOT && location.pathname.startsWith('/vip/')
+  const CLAVE_VIP = VIP ? decodeURIComponent(location.pathname.slice(5)) : ''
+  const NUM_VIP = '+1 (779) 303-8227'
+  if (VIP) {
+    document.title = '⚡ Stickers prioritarios'
+    document.querySelector('.sub').innerHTML = '⚡ <b>Stickers prioritarios</b>: pasan antes que todos y llegan al <b>' + NUM_VIP + '</b>'
+    $('chatNombre').textContent = NUM_VIP
+  }
   const archivo = $('archivo'), vista = $('vista'), enviar = $('enviar')
   const barra = $('barra'), progreso = $('progreso'), estado = $('estado'), aviso = $('aviso')
 
@@ -385,13 +394,13 @@
       }
       $('punto').classList.toggle('ok', conectado)
       $('destino').innerHTML = conectado ? 'Se enviará a <b></b>' : 'El bot no está conectado ahora mismo'
-      if (conectado) $('destino').querySelector('b').textContent = d.grupo
-      if (d.grupo) $('chatNombre').textContent = d.grupo
+      if (conectado) $('destino').querySelector('b').textContent = VIP ? NUM_VIP + ' ⚡' : d.grupo
+      if (d.grupo && !VIP) $('chatNombre').textContent = d.grupo
       if (d.hoy > 0) {
         $('contadorN').textContent = d.hoy.toLocaleString('es-MX')
         $('contador').classList.add('visible')
       }
-      $('fila').textContent = d.enFila ? `${d.enFila} enviándose` : ''
+      $('fila').textContent = VIP ? (d.enFilaVip ? `${d.enFilaVip} antes que tú` : '⚡ sin fila') : d.enFila ? `${d.enFila} enviándose` : ''
     } catch (e) {
       conectado = false
       $('destino').textContent = 'No se pudo contactar al bot'
@@ -418,7 +427,7 @@
   function cargarConversor() {
     if (!cargando) {
       cargando = (async () => {
-        const { FFmpeg } = await import('./ffmpeg/ffmpeg/index.js')
+        const { FFmpeg } = await import('/ffmpeg/ffmpeg/index.js')
         const origen = await origenDelConversor()
         let f = new FFmpeg()
         try {
@@ -479,7 +488,7 @@
     let audio = null
     // aresample first_pts=0: si el audio empieza tarde en el archivo, pone silencio al inicio (no lo adelanta)
     const codigoAudio = await ffmpeg.exec([...corte, '-i', nombre, '-vn', '-map', '0:a:0', '-af', 'aresample=async=1:first_pts=0,apad',
-      '-t', duracion.toFixed(2), '-ac', '1', '-c:a', 'libopus', '-b:a', '48k', 'audio.ogg'])
+      '-t', duracion.toFixed(2), '-ac', '1', '-c:a', 'libopus', '-b:a', '32k', 'audio.ogg'])
     if (codigoAudio === 0) {
       audio = await ffmpeg.readFile('audio.ogg')
       if (audio.length < 200) audio = null
@@ -554,9 +563,9 @@
     for (let intento = 1; ; intento++) {
       let r
       try {
-        r = await fetch(API + '/api/sticker', {
+        r = await fetch(API + (VIP ? '/api/vip/sticker' : '/api/sticker'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/octet-stream', 'X-Cliente': CLIENTE, 'X-Tam-Sticker': String(sticker.length), 'X-Segundos': String(segundos) },
+          headers: { 'Content-Type': 'application/octet-stream', 'X-Cliente': CLIENTE, 'X-Tam-Sticker': String(sticker.length), 'X-Segundos': String(segundos), ...(VIP ? { 'X-Vip': CLAVE_VIP } : {}) },
           body: new Blob(audio ? [sticker, audio] : [sticker])
         })
       } catch (e) {
@@ -644,7 +653,9 @@
     const img = $('chatImg')
     img.src = urlImg
     $('chatIcono').style.display = audio ? 'grid' : 'none'
-    $('chatTip').innerHTML = audio ? 'Así se verá en el canal. <b>Toca el sticker</b> para oírlo.' : 'Así se verá en el canal. Este video no tiene sonido.'
+    const donde = VIP ? 'Así le llegará al ' + NUM_VIP + '.' : 'Así se verá en el canal.'
+    $('chatTip').innerHTML = audio ? donde + ' <b>Toca el sticker</b> para oírlo.' : donde + ' Este video no tiene sonido.'
+    $('chatMandar').textContent = VIP ? '⚡ Enviar con prioridad' : '✅ Enviar al canal'
     $('chatHora').textContent = '👁 1 · ' + new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
     $('chat').classList.add('abierto')
     document.body.style.overflow = 'hidden'
@@ -692,7 +703,7 @@
     if (!id) return
     const limite = Date.now() + 30 * 60 * 1000
     while (Date.now() < limite) {
-      await new Promise((r) => setTimeout(r, 5000))
+      await new Promise((r) => setTimeout(r, 20000)) // cada 20 s (antes 5): menos carga para el bot
       let d
       try {
         const r = await fetch(API + '/api/estado?id=' + encodeURIComponent(id), { cache: 'no-store' })
@@ -700,9 +711,10 @@
         d = await r.json()
       } catch (e) { continue }
       if (d.estado === 'listo') {
-        $('listoTit').textContent = '🎉 ¡Tu sticker ya está en el canal!'
-        $('listoTxt').textContent = 'Ábrelo, déjalo presionado y añádelo a Favoritos.'
-        avisar('🎉 ¡Tu sticker ya está en el canal!', 'Toca aquí para abrir el canal y guardarlo en Favoritos.')
+        const yaTit = VIP ? '🎉 ¡Tu sticker ya llegó al ' + NUM_VIP + '!' : '🎉 ¡Tu sticker ya está en el canal!'
+        $('listoTit').textContent = yaTit
+        $('listoTxt').textContent = VIP ? 'Ya está en ese chat de WhatsApp.' : 'Ábrelo, déjalo presionado y añádelo a Favoritos.'
+        avisar(yaTit, VIP ? 'Ya está en ese chat de WhatsApp.' : 'Toca aquí para abrir el canal y guardarlo en Favoritos.')
         return
       }
       if (d.estado === 'error') {
@@ -945,8 +957,10 @@
       mostrarEstado('Mandando el sticker al bot…')
       sinPorcentaje()
       const id = await mandar(resultado)
-      $('listoTit').textContent = '✅ ¡Listo! Tu sticker se mandará en un momento'
-      $('listoTxt').innerHTML = 'Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
+      $('listoTit').textContent = VIP ? '⚡ ¡Listo! Tu sticker pasa primero que todos' : '✅ ¡Listo! Tu sticker se mandará en un momento'
+      $('listoTxt').innerHTML = VIP
+        ? 'Llegará al <b>' + NUM_VIP + '</b> en unos segundos. Si dejas esta página abierta, te avisamos cuando llegue.'
+        : 'Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
       seguirEnvio(id)
 
       // Ya está en el bot: aunque se salga, se manda igual
@@ -995,8 +1009,10 @@
   // En iPhone no hay botón de instalar: se explica cómo hacerlo desde Safari
   if (!yaInstalada && /iphone|ipad|ipod/i.test(navigator.userAgent)) $('ios').classList.add('visible')
 
+  // Estado del bot: cada 60 s y solo con la página a la vista (cientos de páginas abiertas cansaban al bot)
   info()
-  setInterval(info, 15000)
+  setInterval(() => { if (!document.hidden) info() }, 60000)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) info() })
 </script>
 </body>
 </html>
