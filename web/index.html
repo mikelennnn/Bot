@@ -113,6 +113,9 @@
   .listo b { color: var(--verde); font-size: 1.02rem; }
   .listo p { margin: 8px 0 0; font-size: .92rem; line-height: 1.45; color: var(--texto); }
   .listo p b { color: var(--texto); font-size: inherit; }
+  .ruleta { display: none; justify-content: center; gap: 10px; margin: 12px 0 2px; }
+  .ruleta span { padding: 10px 16px; border-radius: 12px; border: 1px solid var(--borde); background: var(--tarjeta); color: var(--gris); font-weight: 700; font-size: .95rem; transition: all .12s; }
+  .ruleta span.on { border-color: var(--verde); background: rgba(62, 207, 110, .18); color: #fff; transform: scale(1.08); box-shadow: 0 0 14px rgba(62, 207, 110, .35); }
   .listo a.boton { display: block; margin-top: 12px; padding: 13px; border-radius: 12px; text-decoration: none; font-weight: 700; background: #1fa855; color: #fff; }
   .canal { display: block; margin: -8px 0 18px; padding: 13px; border-radius: 14px; text-align: center; text-decoration: none;
     font-weight: 700; background: #1fa855; color: #fff; box-shadow: 0 6px 24px rgba(31, 168, 85, .25); }
@@ -255,6 +258,7 @@
     <div class="estado" id="estado"></div>
     <div class="listo" id="listo">
       <b id="listoTit">✅ ¡Listo! Tu sticker se mandará en un momento</b>
+      <div class="ruleta" id="ruleta"></div>
       <p id="listoTxt">Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.</p>
       <a class="boton" id="canalListo" href="https://whatsapp.com/channel/0029Vb9OnoLEawdpOQcQw637" target="_blank" rel="noopener">📢 Unirme al canal</a>
     </div>
@@ -405,6 +409,7 @@
   })()
 
   let pendiente = null // sticker de esta persona que sigue en la fila
+  let canalAsignado = null // canal al que le tocó el último sticker: { indice, total, nombre, link }
 
   // ---------- Estado del bot ----------
   async function info() {
@@ -415,7 +420,8 @@
       maxSegundos = d.maxSegundos || 20
       if (d.canal) {
         // El link del canal lo da el bot: si cambia de canal, la página se actualiza sola
-        $('canalArriba').href = $('canalListo').href = $('canalPausa').href = d.canal
+        $('canalArriba').href = $('canalPausa').href = d.canal
+        if (!canalAsignado) $('canalListo').href = d.canal // si ya te tocó un canal, el botón de abajo se queda con ese
       }
       $('punto').classList.toggle('ok', conectado)
       $('destino').innerHTML = conectado ? 'Se enviará a <b></b>' : 'El bot no está conectado ahora mismo'
@@ -600,7 +606,7 @@
         continue
       }
       const d = await r.json().catch(() => ({}))
-      if (r.ok) return d.id
+      if (r.ok) return { id: d.id, canal: d.canal || null }
       if (r.status === 503 && intento < 40) {
         mostrarEstado('Mucha gente mandando stickers, reintentando…')
         await new Promise((res) => setTimeout(res, 2000 + Math.random() * 3000))
@@ -713,18 +719,47 @@
     })
   }
 
+  // ---------- Mini ruleta: muestra a cuál canal le tocó el sticker ----------
+  // El bot reparte de uno en uno (1, 2, 1, 2…); la ruleta solo lo muestra. Si hay un solo canal, no sale.
+  const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
+  async function mostrarRuleta(canal) {
+    canalAsignado = canal
+    if (!canal || canal.total < 2) return false
+    const ruleta = $('ruleta')
+    ruleta.innerHTML = ''
+    for (let i = 0; i < canal.total; i++) {
+      const c = document.createElement('span')
+      c.textContent = 'Canal ' + (i + 1)
+      ruleta.appendChild(c)
+    }
+    ruleta.style.display = 'flex'
+    $('listo').style.display = 'block'
+    $('listoTit').textContent = '🎰 Eligiendo el canal…'
+    $('listoTxt').textContent = ''
+    $('canalListo').style.display = 'none'
+    const casillas = [...ruleta.children]
+    // Gira rápido y va frenando hasta caer en el canal que le tocó
+    const vueltas = 3
+    const pasos = vueltas * canal.total + canal.indice + 1
+    for (let k = 0; k < pasos; k++) {
+      casillas.forEach((c, i) => c.classList.toggle('on', i === k % canal.total))
+      await esperar(110 + k * k * 12)
+    }
+    return true
+  }
+
   // ---------- Aviso cuando el sticker ya se publicó ----------
   // Mientras la página siga abierta (aunque esté en segundo plano) pregunta al bot cada 5 s
   async function avisar(titulo, cuerpo) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return
     try {
       const reg = await navigator.serviceWorker?.getRegistration()
-      const datos = { body: cuerpo, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: $('canalArriba').href } }
+      const datos = { body: cuerpo, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: (canalAsignado && canalAsignado.link) || $('canalArriba').href } }
       if (reg) await reg.showNotification(titulo, datos)
       else new Notification(titulo, datos)
     } catch (e) {}
   }
-  async function seguirEnvio(id) {
+  async function seguirEnvio(id, canal = null) {
     if (!id) return
     const limite = Date.now() + 30 * 60 * 1000
     while (Date.now() < limite) {
@@ -736,7 +771,7 @@
         d = await r.json()
       } catch (e) { continue }
       if (d.estado === 'listo') {
-        const yaTit = VIP ? '🎉 ¡Tu sticker ya llegó al ' + NUM_VIP + '!' : '🎉 ¡Tu sticker ya está en el canal!'
+        const yaTit = VIP ? '🎉 ¡Tu sticker ya llegó al ' + NUM_VIP + '!' : canal ? '🎉 ¡Tu sticker ya está en el Canal ' + (canal.indice + 1) + '!' : '🎉 ¡Tu sticker ya está en el canal!'
         $('listoTit').textContent = yaTit
         $('listoTxt').textContent = VIP ? 'Ya está en ese chat de WhatsApp.' : 'Ábrelo, déjalo presionado y añádelo a Favoritos.'
         avisar(yaTit, VIP ? 'Ya está en ese chat de WhatsApp.' : 'Toca aquí para abrir el canal y guardarlo en Favoritos.')
@@ -981,19 +1016,31 @@
       barra.style.display = 'block'
       mostrarEstado('Mandando el sticker al bot…')
       sinPorcentaje()
-      const id = await mandar(resultado)
-      $('listoTit').textContent = VIP ? '⚡ ¡Listo! Tu sticker pasa primero que todos' : '✅ ¡Listo! Tu sticker se mandará en un momento'
-      $('listoTxt').innerHTML = VIP
-        ? 'Llegará al <b>' + NUM_VIP + '</b> en unos segundos. Si dejas esta página abierta, te avisamos cuando llegue.'
-        : 'Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
-      seguirEnvio(id)
-
-      // Ya está en el bot: aunque se salga, se manda igual
+      const { id, canal } = await mandar(resultado)
       trabajando = false
       aviso.style.display = 'none'
       mostrarEstado('')
       $('listo').style.display = 'block'
       $('listo').scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      const conRuleta = VIP ? false : await mostrarRuleta(canal)
+      canalAsignado = conRuleta ? canal : null
+      $('canalListo').style.display = ''
+      if (conRuleta) {
+        $('canalListo').href = canal.link
+        $('canalListo').textContent = '📢 Ir al Canal ' + (canal.indice + 1)
+        $('listoTit').textContent = '✅ ¡Listo! Tu sticker se mandará al Canal ' + (canal.indice + 1)
+        $('listoTxt').innerHTML = 'Toca el botón de abajo para ir a ese canal. <b>En unos minutos</b> te llega ahí tu sticker (puede tardar entre <b>1 y 5 minutos</b>). Si dejas esta página abierta, te avisamos cuando se publique.'
+      } else {
+        $('ruleta').style.display = 'none'
+        $('canalListo').textContent = '📢 Unirme al canal'
+        $('listoTit').textContent = VIP ? '⚡ ¡Listo! Tu sticker pasa primero que todos' : '✅ ¡Listo! Tu sticker se mandará en un momento'
+        $('listoTxt').innerHTML = VIP
+          ? 'Llegará al <b>' + NUM_VIP + '</b> en unos segundos. Si dejas esta página abierta, te avisamos cuando llegue.'
+          : 'Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
+      }
+      seguirEnvio(id, conRuleta ? canal : null)
+
+      // Ya está en el bot: aunque se salga, se manda igual
       archivo.value = ''
       videoElegido = null
       editor.style.display = 'none'
