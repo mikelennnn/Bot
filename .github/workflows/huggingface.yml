@@ -1,0 +1,30 @@
+# Cada push a main sube el bot al Space de Hugging Face (si están configurados HF_SPACE y HF_TOKEN).
+# En GitHub: Settings → Secrets and variables → Actions
+#   - Secret   HF_TOKEN  = token de Hugging Face con permiso de escritura
+#   - Variable HF_SPACE  = usuario/nombre-del-space (ej. mikelennn/erzabot)
+name: Subir a Hugging Face
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  subir:
+    if: ${{ vars.HF_SPACE != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Subir al Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE: ${{ vars.HF_SPACE }}
+        run: |
+          rm -rf .git herramientas
+          # Hugging Face no acepta imágenes sin Git LFS: los íconos solo los usa la página de Vercel
+          rm -f web/*.png
+          printf -- '---\ntitle: Erza-Bot\nemoji: 🔊\ncolorFrom: red\ncolorTo: gray\nsdk: docker\napp_port: 7860\npinned: false\n---\n\nBot de stickers con sonido.\n' > README.md
+          git init -q -b main
+          git config user.email "actions@users.noreply.github.com"
+          git config user.name "github-actions"
+          git add -A
+          git commit -qm "Actualización desde GitHub"
+          git push --force "https://usuario:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE}" main

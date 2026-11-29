@@ -11,6 +11,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
 import { iniciarWeb, actualizarConexion, prepararCanal } from './lib/web.js'
+import { restaurarSesion, iniciarRespaldo, marcarCambio, respaldarSesion } from './lib/respaldo.js'
 import { datosGrupoGuardados, escucharGrupos, cacheDispositivos, recibosRapidos, contarNodos } from './lib/cache.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -77,6 +78,12 @@ let llavesEnMemoria = null
 
 async function iniciar() {
   const { state, saveCreds } = await useMultiFileAuthState(CARPETA_SESION)
+  // Cualquier cambio de llaves o credenciales se marca para el respaldo (Hugging Face)
+  const guardarLlaves = state.keys.set.bind(state.keys)
+  state.keys.set = async (datos) => {
+    marcarCambio()
+    return guardarLlaves(datos)
+  }
   const { version } = await fetchLatestBaileysVersion()
 
   const logger = pino({ level: 'silent' })
@@ -93,7 +100,10 @@ async function iniciar() {
     markOnlineOnConnect: false
   })
 
-  sock.ev.on('creds.update', saveCreds)
+  sock.ev.on('creds.update', async () => {
+    marcarCambio()
+    await saveCreds()
+  })
   escucharGrupos(sock)
   recibosRapidos(sock)
   contarNodos(sock)
@@ -120,6 +130,7 @@ async function iniciar() {
 
     if (connection === 'open') {
       console.log('✅ Bot conectado')
+      respaldarSesion(CARPETA_SESION, true) // copia inmediata (sobre todo justo después de vincular)
       cargarGruposIgnorados(sock)
       actualizarConexion(sock)
       prepararCanal(sock)
@@ -165,8 +176,9 @@ async function iniciar() {
   })
 }
 
-// Interruptor: true = bot apagado (no se conecta a WhatsApp y la página avisa que está apagado)
-const APAGADO = false
+// Interruptor: variable APAGADO=1 = bot apagado (no se conecta a WhatsApp y la página avisa que está apagado).
+// Sirve para apagar un servidor (p. ej. Suga) cuando el bot corre en otro (Hugging Face), sin tocar el código.
+const APAGADO = process.env.APAGADO === '1'
 
 if (APAGADO) {
   const http = await import('http')
@@ -182,10 +194,12 @@ if (APAGADO) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' })
       res.end(html)
     })
-    .listen(Number(process.env.PORT) || 8080, () => console.log('⏸️ Bot APAGADO (cambia APAGADO a false en index.js para prenderlo)'))
+    .listen(Number(process.env.PORT) || 8080, () => console.log('⏸️ Bot APAGADO (quita la variable APAGADO para prenderlo)'))
 } else {
   iniciarWeb()
   await cargarComandos(path.join(__dirname, 'comandos'))
   console.log(`Comandos cargados: ${[...new Set(comandos.values())].length}`)
+  await restaurarSesion(CARPETA_SESION) // en Hugging Face: recupera la sesión guardada
+  iniciarRespaldo(CARPETA_SESION)
   await iniciar()
 }
