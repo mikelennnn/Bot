@@ -11,6 +11,7 @@
 <!-- Estadísticas de visitas de Vercel (Web Analytics) -->
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments) }</script>
 <script defer src="/_vercel/insights/script.js"></script>
+<script>if (new URLSearchParams(location.search).has('directo')) document.documentElement.classList.add('secreto')</script>
 <style>
   :root {
     --fondo: #0d0708;
@@ -181,6 +182,36 @@
   .chat-acciones .mandar { background: #00a884; }
   .chat-acciones .mandar:hover:not(:disabled) { background: #06cf9c; }
   footer { text-align: center; color: var(--gris); font-size: .8rem; margin-top: 22px; }
+
+  /* ---------- Zona secreta (?directo=1): negra, rota y glitcheada ---------- */
+  html.secreto { --fondo:#000; --tarjeta:#070707; --borde:#2a2a2a; --rojo:#b3001b; --rojo-claro:#ff2a44; --texto:#d8d8d8; --gris:#7a7a7a; }
+  html.secreto body {
+    background:
+      url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='400' height='800' viewBox='0 0 400 800'><g fill='none' stroke='%23ffffff' stroke-opacity='.16' stroke-width='1.2'><path d='M200 0 L188 90 L214 160 L176 250 L205 330 L170 430 L198 520 L160 640 L190 800'/><path d='M188 90 L120 130 L96 210 L40 240'/><path d='M214 160 L290 200 L318 280 L390 300'/><path d='M176 250 L110 330 L60 330 L20 410'/><path d='M205 330 L270 400 L300 480 L360 520'/><path d='M170 430 L100 500 L90 590'/><path d='M198 520 L250 600 L240 700 L300 760'/><path d='M120 130 L110 60'/><path d='M290 200 L300 120 L350 90'/></g></svg>") center top / 100% auto repeat-y,
+      #000;
+    animation: secreto-temblor 6s infinite steps(1);
+  }
+  html.secreto body::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:50;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px); mix-blend-mode:overlay; }
+  html.secreto h1 { position:relative; color:#e8e8e8; text-shadow: 2px 0 #ff2a44, -2px 0 #00e5ff; animation: secreto-glitch 2.8s infinite steps(1); }
+  html.secreto h1 span { color:#ff2a44; filter:grayscale(.4); }
+  html.secreto .sub { color:#6a6a6a; letter-spacing:.2em; text-transform:uppercase; font-size:.75rem; }
+  html.secreto main > * { clip-path: polygon(0 4%, 3% 0, 38% 2%, 62% 0, 97% 3%, 100% 0, 100% 96%, 96% 100%, 60% 98%, 34% 100%, 4% 97%, 0 100%); border-radius:0 !important; }
+  html.secreto main > *:nth-child(odd) { transform: rotate(-.6deg); }
+  html.secreto main > *:nth-child(even) { transform: rotate(.5deg); }
+  html.secreto details, html.secreto .tarjeta, html.secreto section { border-color:#2a2a2a; background:#050505; }
+  html.secreto button, html.secreto .boton { filter:saturate(.5) contrast(1.2); border-radius:0 !important; }
+  html.secreto #secretoAviso { background:#000; color:#ff2a44; border:1px solid #ff2a44; text-align:center; padding:8px 12px; margin:8px 16px;
+    font:700 13px/1.3 ui-monospace,Menlo,monospace; letter-spacing:.25em; text-transform:uppercase; animation: secreto-parpadeo 3.3s infinite steps(1); }
+  @keyframes secreto-glitch {
+    0%,86%,100% { transform:none; clip-path:none; }
+    87% { transform:translate(-4px,1px) skewX(6deg); clip-path:inset(10% 0 55% 0); }
+    89% { transform:translate(5px,-1px); clip-path:inset(60% 0 8% 0); }
+    92% { transform:translate(-2px,0) skewX(-8deg); clip-path:inset(30% 0 35% 0); }
+    95% { transform:none; clip-path:none; }
+  }
+  @keyframes secreto-temblor { 0%,93%,100% { background-position:center top; } 94% { background-position:4px 0; } 96% { background-position:-5px 2px; } }
+  @keyframes secreto-parpadeo { 0%,90%,100% { opacity:1; } 92% { opacity:.2; } 95% { opacity:.8; } }
 </style>
 </head>
 <body>
@@ -575,9 +606,9 @@
   const DIRECTO = new URLSearchParams(location.search).has('directo')
   if (DIRECTO) {
     const aviso = document.createElement('div')
-    aviso.textContent = '🧪 Modo prueba: el sticker se sube directo desde tu celular a WhatsApp'
-    aviso.style.cssText = 'background:#3a2a00;color:#ffd466;text-align:center;padding:8px 12px;font-size:14px;border-radius:10px;margin:8px 16px'
-    document.body.insertBefore(aviso, document.body.firstChild)
+    aviso.id = 'secretoAviso'
+    aviso.textContent = '☠ zona secreta ☠ subida directa'
+    document.querySelector('main').insertBefore(aviso, document.querySelector('main').firstChild)
   }
   // Mismo EXIF que pone el bot (nombre del paquete y autor); aquí hay que ponerlo antes de subir
   function ponerDatosStickerWeb(webp, nombre, autor) {
