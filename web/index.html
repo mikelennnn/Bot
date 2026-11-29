@@ -702,91 +702,33 @@
       }
     })
   })()
-  // Modo prueba con una imagen: se revisa con los 3 modelos y con varios recortes, para comparar
-  const MODELOS_PRUEBA = {
-    MobileNetV2: ['mobilenet_v2/model.min.js', 'mobilenet_v2/group1-shard1of1.min.js'],
-    MobileNetV2Mid: ['mobilenet_v2_mid/model.min.js', 'mobilenet_v2_mid/group1-shard1of2.min.js', 'mobilenet_v2_mid/group1-shard2of2.min.js'],
-    InceptionV3: ['inception_v3/model.min.js', ...[1, 2, 3, 4, 5, 6].map((n) => `inception_v3/group1-shard${n}of6.min.js`)]
-  }
-  const NOMBRE_CORTO = { MobileNetV2: 'Nivel 1', MobileNetV2Mid: 'Nivel 2', InceptionV3: 'Nivel 3' }
-  const modelosPrueba = {}
-  function cargarModeloPrueba(nombre) {
-    if (!modelosPrueba[nombre]) {
-      modelosPrueba[nombre] = (async () => {
-        if (nombre === 'MobileNetV2Mid') return cargarDetector() // ese ya es el que usa la página
-        for (const f of MODELOS_PRUEBA[nombre]) await cargarScript(`${NSFW}/models/${f}`)
-        if (!window.nsfwjs) await cargarScript(`${NSFW}/browser/nsfwjs.min.js`)
-        return window.nsfwjs.load(nombre)
-      })()
-      modelosPrueba[nombre].catch(() => delete modelosPrueba[nombre])
-    }
-    return modelosPrueba[nombre]
-  }
-  // Recortes cuadrados de la imagen: así no se deforma
-  function recortesDe(img) {
-    const w = img.naturalWidth, h = img.naturalHeight
-    const lado = Math.min(w, h)
-    const horizontal = w >= h
-    const hacer = (nombre, dibujar) => {
-      const c = document.createElement('canvas')
-      c.width = c.height = 299
-      const ctx = c.getContext('2d')
-      ctx.fillStyle = '#000'
-      ctx.fillRect(0, 0, 299, 299)
-      dibujar(ctx)
-      return { nombre, lienzo: c }
-    }
-    const trozo = (x, y) => (ctx) => ctx.drawImage(img, x, y, lado, lado, 0, 0, 299, 299)
-    const r = [
-      hacer('estirada (como hoy)', (ctx) => ctx.drawImage(img, 0, 0, 299, 299)),
-      hacer('completa con barras', (ctx) => {
-        const k = 299 / Math.max(w, h)
-        ctx.drawImage(img, (299 - w * k) / 2, (299 - h * k) / 2, w * k, h * k)
-      }),
-      hacer('centro', trozo((w - lado) / 2, (h - lado) / 2))
-    ]
-    if (w !== h) {
-      r.push(hacer(horizontal ? 'izquierda' : 'arriba', trozo(0, 0)))
-      r.push(hacer(horizontal ? 'derecha' : 'abajo', trozo(w - lado, h - lado)))
-    }
-    return r
-  }
+  // Modo prueba con una imagen: se revisa como si fuera un solo cuadro
   async function probarImagen(f) {
-    const caja = $('pruebaDetector')
-    caja.textContent = '🧪 Abriendo la imagen…'
+    $('pruebaDetector').textContent = '🧪 Revisando la imagen…'
+    let modelo
+    try {
+      modelo = await cargarDetector()
+    } catch (e) {
+      $('pruebaDetector').textContent = '🧪 No se pudo cargar el detector. Revisa tu internet e inténtalo otra vez.'
+      return
+    }
     const url = URL.createObjectURL(f)
     try {
       const img = new Image()
       await new Promise((ok, mal) => { img.onload = ok; img.onerror = mal; img.src = url })
-      const recortes = recortesDe(img)
+      const lienzoTmp = document.createElement('canvas')
+      lienzoTmp.width = lienzoTmp.height = 224
+      const ctx = lienzoTmp.getContext('2d')
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, 224, 224)
+      ctx.drawImage(img, 0, 0, 224, 224) // igual que con los cuadros de video: la imagen completa a 224×224
+      const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
+      const malo = (p.Porn || 0) + (p.Hentai || 0)
       const f1 = (x) => (x * 100).toFixed(0).padStart(3) + '%'
-      const nombres = Object.keys(MODELOS_PRUEBA)
-      const tabla = {} // modelo -> [total por recorte]
-      let aviso = ''
-      for (const nombre of nombres) {
-        caja.textContent = `🧪 ${aviso}Cargando el ${NOMBRE_CORTO[nombre]} (${nombre})${nombre === 'InceptionV3' ? ' — pesa unos 29 MB, puede tardar' : ''}…`
-        let modelo
-        try {
-          modelo = await cargarModeloPrueba(nombre)
-        } catch (e) {
-          aviso += `(${NOMBRE_CORTO[nombre]} no cargó) `
-          continue
-        }
-        caja.textContent = `🧪 Revisando con el ${NOMBRE_CORTO[nombre]}…`
-        tabla[nombre] = []
-        for (const r of recortes) {
-          const p = Object.fromEntries((await modelo.classify(r.lienzo, 5)).map((x) => [x.className, x.probability]))
-          tabla[nombre].push({ malo: (p.Porn || 0) + (p.Hentai || 0), sexy: p.Sexy || 0 })
-        }
-      }
-      const usados = nombres.filter((n) => tabla[n])
-      const enc = '                       ' + usados.map((n) => NOMBRE_CORTO[n].padEnd(8)).join('')
-      const filas = recortes.map((r, i) => r.nombre.padEnd(23) + usados.map((n) => f1(tabla[n][i].malo).padEnd(8)).join(''))
-      const maximos = usados.map((n) => Math.max(...tabla[n].map((x) => x.malo)))
-      const veredictos = usados.map((n, i) => `${NOMBRE_CORTO[n]}: ${maximos[i] >= 0.75 ? '🚫 bloquearía' : maximos[i] >= 0.55 ? '⚠️ dudosa (≥55%)' : '✅ pasaría'}`)
-      caja.textContent = `🧪 COMPARACIÓN CON IMAGEN (${f.name}, ${img.naturalWidth}×${img.naturalHeight})\n${aviso}porcentaje porn+hentai por modelo y recorte:\n\n${enc}\n${filas.join('\n')}\n${'MÁXIMO'.padEnd(23)}${maximos.map((m) => f1(m).padEnd(8)).join('')}\n\n${veredictos.join('\n')}\n\nRegla: bloquea con 1 cuadro ≥75% (o 2 cuadros ≥55% en video).\n(No se creó ni se mandó ningún sticker.)`
+      const bloquea = malo >= 0.75
+      $('pruebaDetector').textContent = `🧪 RESULTADO CON IMAGEN (${f.name})\ntotal porn+hentai: ${f1(malo)}\n  porn ${f1(p.Porn || 0)} | hentai ${f1(p.Hentai || 0)} | sexy ${f1(p.Sexy || 0)} | neutral ${f1(p.Neutral || 0)} | dibujo ${f1(p.Drawing || 0)}\n\nCon un video se bloquea si 1 cuadro ≥75% o 2 cuadros ≥55%.\nEsta imagen es un solo cuadro: ${bloquea ? '🚫 SE BLOQUEARÍA (≥75%)' : malo >= 0.55 ? '⚠️ ' + f1(malo) + ' (pasa 55%: contaría como dudoso, se bloquearía si hay otro cuadro igual)' : '✅ PASARÍA'}\n(No se creó ni se mandó ningún sticker.)`
     } catch (e) {
-      caja.textContent = '🧪 No se pudo revisar esa imagen: ' + (e?.message || e)
+      $('pruebaDetector').textContent = '🧪 No se pudo abrir esa imagen.'
     } finally {
       URL.revokeObjectURL(url)
     }
