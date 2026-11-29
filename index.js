@@ -15,6 +15,10 @@ import { restaurarSesion, iniciarRespaldo, marcarCambio, respaldarSesion } from 
 import { datosGrupoGuardados, escucharGrupos, cacheDispositivos, recibosRapidos, contarNodos } from './lib/cache.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+// Que un error suelto (por ejemplo de la conexión con WhatsApp) no tire todo el bot: se anota y sigue funcionando
+process.on('uncaughtException', (e) => console.log('[error no controlado]', e?.stack || e))
+process.on('unhandledRejection', (e) => console.log('[promesa rechazada]', e?.stack || e))
 const CARPETA_SESION = process.env.SESION_DIR || path.join(__dirname, 'sesion_bot')
 const PREFIJO = '#'
 
