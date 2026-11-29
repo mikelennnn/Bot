@@ -182,9 +182,32 @@
   .chat-acciones .mandar:hover:not(:disabled) { background: #06cf9c; }
   footer { text-align: center; color: var(--gris); font-size: .8rem; margin-top: 22px; }
 
+
+  /* ---------- Noche (temporal): se activa con <body class="noche">, se quita borrando esa clase ---------- */
+  body.noche {
+    background:
+      radial-gradient(1.5px 1.5px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 28% 8%, #cfd8ff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 44% 26%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 63% 12%, #fff 50%, transparent 51%),
+      radial-gradient(2px 2px at 78% 22%, #ffe9a8 50%, transparent 51%),
+      radial-gradient(1px 1px at 90% 9%, #cfd8ff 50%, transparent 51%),
+      radial-gradient(1px 1px at 20% 40%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 55% 44%, #cfd8ff 50%, transparent 51%),
+      radial-gradient(1px 1px at 85% 48%, #fff 50%, transparent 51%),
+      linear-gradient(#050818 0%, #0b1030 55%, #141a45 100%);
+    background-attachment: fixed;
+  }
+  body.noche h1 span { color: #ffe9a8; }
+  body.noche .pausa { background: rgba(14, 20, 56, .85); border-color: #3b4a9c; box-shadow: 0 0 40px rgba(120, 140, 255, .15); }
+  body.noche .pausa .luna { display: block; font-size: 3.4rem; margin-bottom: 8px; filter: drop-shadow(0 0 14px rgba(255, 233, 168, .6)); animation: luna-flota 6s ease-in-out infinite; }
+  body.noche .pausa p { color: #b9c2ee; }
+  body.noche .sub { color: #9aa6e0; }
+  .pausa .luna { display: none; }
+  @keyframes luna-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 </style>
 </head>
-<body>
+<body class="pausado noche">
 <main>
   <h1><span>♦️</span> Erza-Bot-MD <span>♦️</span></h1>
   <p class="sub">Stickers con sonido desde un video</p>
@@ -195,9 +218,10 @@
   <p class="ios" id="ios">📲 Para instalarla como app en iPhone: toca <b>Compartir</b> y luego <b>"Agregar a inicio"</b>.</p>
 
   <div class="pausa">
-    <b>⏸️ Todavía no se pueden hacer stickers</b>
-    <p>Estamos haciendo unos ajustes. Vuelve en un rato.</p>
-    <a class="canal" id="canalPausa" href="https://whatsapp.com/channel/0029VbDvwVFIN9ificXu2a1c" target="_blank" rel="noopener">📢 Mientras tanto, únete al canal nuevo</a>
+    <span class="luna" aria-hidden="true">🌙</span>
+    <b>Página cerrada porque es de noche</b>
+    <p>Volvemos más tarde para hacer stickers. Mientras tanto, <b>únete al canal</b> y mira los que ya se mandaron.</p>
+    <a class="canal" id="canalPausa" href="https://whatsapp.com/channel/0029VbDvwVFIN9ificXu2a1c" target="_blank" rel="noopener">📢 Únete al canal mientras tanto</a>
   </div>
   <div class="tarjeta">
     <div class="destino"><span class="punto" id="punto"></span><span id="destino">Conectando con el bot…</span><span class="fila" id="fila"></span></div>
