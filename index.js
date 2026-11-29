@@ -16,7 +16,7 @@ import { datosGrupoGuardados, escucharGrupos, cacheDispositivos, recibosRapidos,
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const CARPETA_SESION = process.env.SESION_DIR || path.join(__dirname, 'sesion_bot')
-// Segundo bot (opcional): mismo número, otro dispositivo vinculado, con su propia carpeta de sesión.
+// Segundo bot (opcional): con su propia carpeta de sesión y, si se quiere, otro número (NUMERO_2).
 // Solo se prende si existe la variable SESION_DIR_2. Se vincula con su propio código de 8 dígitos.
 const CARPETA_SESION_2 = process.env.SESION_DIR_2 || null
 const PREFIJO = '#'
@@ -118,7 +118,9 @@ async function iniciar(indice = 0) {
     // Primera vez: pedir número y generar código de 8 dígitos
     if (qr && !sock.authState.creds.registered && !pidiendoCodigo[indice]) {
       pidiendoCodigo[indice] = true
+      // El bot 2 puede ser otro número (NUMERO_2); si no se pone, usa el mismo que el bot 1
       const entrada =
+        (indice ? process.env.NUMERO_2 : '') ||
         process.env.NUMERO ||
         (await preguntar(
           '\nEscribe tu número con código de país, sin + ni espacios (ej: 521234567890): '
@@ -126,7 +128,7 @@ async function iniciar(indice = 0) {
       const numero = entrada.replace(/\D/g, '')
       try {
         const codigo = await sock.requestPairingCode(numero)
-        console.log(`\nTu código de vinculación${indice ? ' (BOT 2, mismo número)' : ''}: ${codigo}`)
+        console.log(`\nTu código de vinculación${indice ? ` (BOT 2, número ${numero})` : ''}: ${codigo}`)
         console.log('WhatsApp > Dispositivos vinculados > Vincular con número de teléfono\n')
       } catch (e) {
         console.log('Error al pedir el código:', e?.message || e)
