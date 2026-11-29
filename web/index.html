@@ -295,7 +295,7 @@
     </details>
 
     <details>
-      <summary>✉️ Contacto</summary>
+      <summary id="contactoResumen">✉️ Contacto</summary>
       <div class="cuerpo">
         <p>¿Dudas, problemas o quieres que quitemos un sticker? Escríbenos a:</p>
         <p><a href="mailto:erzabotmd@gmail.com"><b>erzabotmd@gmail.com</b></a></p>
@@ -326,6 +326,19 @@
   </div>
 </div>
 
+<script>
+  // Atajo oculto: 20 toques seguidos en "Contacto" llevan a la página de pruebas
+  ;(() => {
+    const el = document.getElementById('contactoResumen')
+    let n = 0, t
+    el.addEventListener('click', () => {
+      n++
+      clearTimeout(t)
+      t = setTimeout(() => { n = 0 }, 4000)
+      if (n >= 20) location.href = '/prueba-cors.html'
+    })
+  })()
+</script>
 <script type="module">
   const $ = (id) => document.getElementById(id)
   // La página puede estar en Vercel o en el propio bot: los stickers siempre van al bot
