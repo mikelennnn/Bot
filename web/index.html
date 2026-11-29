@@ -589,7 +589,7 @@
   }
 
   // ---------- Enviar al bot y esperar a que llegue al grupo ----------
-  async function mandar({ sticker, audio, segundos }) {
+  async function mandarNormal({ sticker, audio, segundos }) {
     // Si el bot está recibiendo muchos a la vez, responde "ocupado": se reintenta solo
     for (let intento = 1; ; intento++) {
       let r
@@ -719,6 +719,136 @@
     })
   }
 
+  // ---------- Subida directa a WhatsApp (el celular sube y el bot solo publica) ----------
+  // Así el internet del bot ya no es el límite. Si algo falla se reintenta, y si la subida directa no se puede,
+  // se usa el método de antes (por el bot). El sticker no se da por perdido hasta que de verdad se publique.
+  const PAQUETE_WEB = '♦️ Erza-Bot-MD ♦️\nhttps://stickers-con-sonido.vercel.app/\n'
+  const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
+  async function conReintentos(fn, { intentos = 6, base = 800 } = {}) {
+    let ultimo
+    for (let i = 1; i <= intentos; i++) {
+      try {
+        return await fn(i)
+      } catch (e) {
+        ultimo = e
+        if (e.sinReintento) break
+        await dormir(Math.min(8000, base * 2 ** (i - 1)))
+      }
+    }
+    throw ultimo
+  }
+  // Mismo EXIF que pone el bot (nombre del paquete y autor); aquí hay que ponerlo antes de subir
+  function ponerDatosStickerWeb(webp, nombre, autor) {
+    const json = new TextEncoder().encode(JSON.stringify({ 'sticker-pack-id': 'erza-bot-md-stickers', 'sticker-pack-name': nombre, 'sticker-pack-publisher': autor, emojis: ['♦️'] }))
+    const cab = new Uint8Array([0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00])
+    new DataView(cab.buffer).setUint32(14, json.length, true)
+    const exif = new Uint8Array(cab.length + json.length)
+    exif.set(cab, 0)
+    exif.set(json, cab.length)
+    const ascii = (a, i, n) => String.fromCharCode(...a.subarray(i, i + n))
+    if (ascii(webp, 0, 4) !== 'RIFF' || ascii(webp, 8, 4) !== 'WEBP') return webp
+    const vista = new DataView(webp.buffer, webp.byteOffset, webp.byteLength)
+    const bloques = []
+    let i = 12, tieneVp8x = false
+    while (i + 8 <= webp.length) {
+      const tipo = ascii(webp, i, 4)
+      const tam = vista.getUint32(i + 4, true)
+      const fin = i + 8 + tam + (tam % 2)
+      const b = webp.slice(i, Math.min(fin, webp.length))
+      if (tipo === 'VP8X') { b[8] |= 0x08; tieneVp8x = true }
+      if (tipo !== 'EXIF') bloques.push(b)
+      i = fin
+    }
+    if (!tieneVp8x) return webp
+    const encExif = new Uint8Array(8 + exif.length + (exif.length % 2))
+    encExif.set([0x45, 0x58, 0x49, 0x46], 0)
+    new DataView(encExif.buffer).setUint32(4, exif.length, true)
+    encExif.set(exif, 8)
+    bloques.push(encExif)
+    const cuerpo = bloques.reduce((n, b) => n + b.length, 0)
+    const salida = new Uint8Array(12 + cuerpo)
+    salida.set([0x52, 0x49, 0x46, 0x46], 0)
+    new DataView(salida.buffer).setUint32(4, cuerpo + 4, true)
+    salida.set([0x57, 0x45, 0x42, 0x50], 8)
+    let o = 12
+    for (const b of bloques) { salida.set(b, o); o += b.length }
+    return salida
+  }
+  let permisoCache = null
+  async function pedirPermiso(forzar) {
+    if (!forzar && permisoCache && Date.now() - permisoCache.t < 60000) return permisoCache.d
+    const r = await fetch(API + '/api/directo/permiso', { method: 'POST', headers: { 'X-Cliente': CLIENTE } })
+    const d = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(d.error || 'No se pudo pedir el permiso de subida')
+    permisoCache = { d, t: Date.now() }
+    return d
+  }
+  // Sube un archivo a WhatsApp; si falla, pide un permiso nuevo y lo intenta otra vez
+  async function subirAWhatsApp(ruta, bytes) {
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
+    const b64 = btoa(String.fromCharCode(...hash))
+    const enc = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    return conReintentos(async (intento) => {
+      const permiso = await pedirPermiso(intento > 1)
+      const url = `https://${permiso.host}${ruta}/${enc}?auth=${encodeURIComponent(permiso.auth)}&token=${enc}&server_thumb_gen=1`
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: new Blob([bytes]) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok || !(d.url || d.direct_path)) throw new Error('WhatsApp rechazó la subida: HTTP ' + r.status)
+      return { url: d.url || d.direct_path, directPath: d.direct_path, sha256: b64, length: bytes.length }
+    }, { intentos: 6 })
+  }
+  async function mandarDirecto({ sticker, audio, segundos }) {
+    const webp = ponerDatosStickerWeb(sticker, PAQUETE_WEB, 'mikelennn')
+    mostrarEstado('Subiendo tu sticker…')
+    const [st, au] = await Promise.all([
+      subirAWhatsApp('/newsletter/newsletter-sticker', webp),
+      audio ? subirAWhatsApp('/newsletter/newsletter-audio', audio) : null
+    ])
+    mostrarEstado('Poniéndolo en la fila del canal…')
+    // El bot lo guarda en su fila (en disco) y solo entonces contesta: si no contesta, se vuelve a intentar sin duplicar
+    return conReintentos(async () => {
+      const r = await fetch(API + '/api/directo/publicar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Cliente': CLIENTE },
+        body: JSON.stringify({ sticker: st, audio: au, segundos })
+      })
+      const d = await r.json().catch(() => ({}))
+      if ((r.ok || r.status === 429) && d.id) return { id: d.id, canal: d.canal || null }
+      const e = new Error(d.error || 'No se pudo poner en la fila')
+      if (r.status === 400) e.sinReintento = true // datos no válidos: reintentar igual no sirve, se usa el otro método
+      throw e
+    }, { intentos: 8 })
+  }
+  // Manda el sticker con todas las formas que hay, una y otra vez, hasta que el bot lo recibe
+  async function mandar(datos) {
+    if (VIP) return mandarNormal(datos)
+    for (let ronda = 1; ronda <= 40; ronda++) {
+      try {
+        return await mandarDirecto(datos)
+      } catch (e) {
+        console.warn('[directo] falló, se prueba el otro método:', e)
+      }
+      mostrarEstado('Probando otra forma de mandarlo…')
+      try {
+        return await mandarNormal(datos)
+      } catch (e) {
+        console.warn('[normal] falló:', e)
+      }
+      mostrarEstado('Sigo intentando mandar tu sticker (intento ' + ronda + ')…')
+      await dormir(Math.min(15000, 2000 * ronda))
+    }
+    throw new Error('No se pudo mandar tu sticker. Revisa tu internet y vuelve a intentarlo.')
+  }
+
+  // Tiempo estimado según cuántos stickers van antes en la fila de ese canal
+  function textoEspera(canal) {
+    const n = canal && canal.delante != null ? canal.delante : 0
+    const m = canal && canal.minutos ? canal.minutos : 1
+    return n > 0
+      ? 'Van <b>' + n + '</b> antes que tú: llega en <b>unos ' + m + ' minuto' + (m === 1 ? '' : 's') + '</b>.'
+      : 'Llega en <b>menos de 1 minuto</b>.'
+  }
+
   // ---------- Mini ruleta: muestra a cuál canal le tocó el sticker ----------
   // El bot reparte de uno en uno (1, 2, 1, 2…); la ruleta solo lo muestra. Si hay un solo canal, no sale.
   const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -759,25 +889,42 @@
       else new Notification(titulo, datos)
     } catch (e) {}
   }
-  async function seguirEnvio(id, canal = null) {
+  // Pregunta al bot cada 10 s si ya se publicó. Si el sticker se pierde (el bot lo borró o falló), lo vuelve a mandar solo,
+  // porque la página todavía lo tiene: así nunca se queda en "listo" sin llegar.
+  async function seguirEnvio(id, canal = null, datos = null) {
     if (!id) return
-    const limite = Date.now() + 30 * 60 * 1000
+    const limite = Date.now() + 45 * 60 * 1000
+    let reenvios = 0
     while (Date.now() < limite) {
-      await new Promise((r) => setTimeout(r, 20000)) // cada 20 s (antes 5): menos carga para el bot
-      let d
+      await dormir(10000)
+      let d = null
+      let perdido = false
       try {
         const r = await fetch(API + '/api/estado?id=' + encodeURIComponent(id), { cache: 'no-store' })
-        if (r.status === 404) return // el bot se reinició: ya no se sabe de este sticker
-        d = await r.json()
+        if (r.status === 404) perdido = true
+        else d = await r.json()
       } catch (e) { continue }
-      if (d.estado === 'listo') {
+      if (!perdido && d.estado === 'listo') {
         const yaTit = VIP ? '🎉 ¡Tu sticker ya llegó al ' + NUM_VIP + '!' : canal ? '🎉 ¡Tu sticker ya está en el Canal ' + (canal.indice + 1) + '!' : '🎉 ¡Tu sticker ya está en el canal!'
         $('listoTit').textContent = yaTit
         $('listoTxt').textContent = VIP ? 'Ya está en ese chat de WhatsApp.' : 'Ábrelo, déjalo presionado y añádelo a Favoritos.'
         avisar(yaTit, VIP ? 'Ya está en ese chat de WhatsApp.' : 'Toca aquí para abrir el canal y guardarlo en Favoritos.')
         return
       }
-      if (d.estado === 'error') {
+      if (perdido || d.estado === 'error') {
+        if (datos && reenvios < 8) {
+          reenvios++
+          $('listoTit').textContent = '🔄 Volviendo a mandar tu sticker…'
+          try {
+            const nuevo = await mandar(datos)
+            id = nuevo.id
+            canal = nuevo.canal || canal
+            if (canal && canal.total > 1) $('canalListo').href = canal.link
+            $('listoTit').textContent = canal && canal.total > 1 ? '✅ Tu sticker va al Canal ' + (canal.indice + 1) : '✅ Tu sticker sigue en camino'
+            $('listoTxt').innerHTML = (canal ? textoEspera(canal) : '') + ' Si dejas esta página abierta, te avisamos cuando se publique.'
+          } catch (e) { /* se vuelve a intentar en la siguiente vuelta */ }
+          continue
+        }
         $('listoTit').textContent = '❌ No se pudo publicar tu sticker'
         $('listoTxt').textContent = 'Vuelve a hacerlo en un momento.'
         avisar('❌ No se pudo publicar tu sticker', 'Vuelve a hacerlo en un momento.')
@@ -1029,16 +1176,16 @@
         $('canalListo').href = canal.link
         $('canalListo').textContent = '📢 Ir al Canal ' + (canal.indice + 1)
         $('listoTit').textContent = '✅ ¡Listo! Tu sticker se mandará al Canal ' + (canal.indice + 1)
-        $('listoTxt').innerHTML = 'Toca el botón de abajo para ir a ese canal. <b>En unos minutos</b> te llega ahí tu sticker (puede tardar entre <b>1 y 5 minutos</b>). Si dejas esta página abierta, te avisamos cuando se publique.'
+        $('listoTxt').innerHTML = 'Toca el botón de abajo para ir a ese canal. ' + textoEspera(canal) + ' Si dejas esta página abierta, te avisamos cuando se publique.'
       } else {
         $('ruleta').style.display = 'none'
         $('canalListo').textContent = '📢 Unirme al canal'
         $('listoTit').textContent = VIP ? '⚡ ¡Listo! Tu sticker pasa primero que todos' : '✅ ¡Listo! Tu sticker se mandará en un momento'
         $('listoTxt').innerHTML = VIP
           ? 'Llegará al <b>' + NUM_VIP + '</b> en unos segundos. Si dejas esta página abierta, te avisamos cuando llegue.'
-          : 'Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
+          : (canal ? textoEspera(canal) : 'Puede tardar entre <b>1 y 5 minutos</b>.') + ' Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
       }
-      seguirEnvio(id, conRuleta ? canal : null)
+      seguirEnvio(id, conRuleta ? canal : null, resultado)
 
       // Ya está en el bot: aunque se salga, se manda igual
       archivo.value = ''
