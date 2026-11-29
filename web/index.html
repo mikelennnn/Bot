@@ -639,7 +639,7 @@
     return detector
   }
 
-  // true si parece porno: un cuadro muy claro o dos dudosos
+  // true si parece porno: un cuadro muy claro (75% o más) o dos cuadros dudosos (55% o más)
   async function esProhibido() {
     let modelo
     try {
@@ -665,8 +665,8 @@
       ctx.drawImage(vista, recorte.x * vw, recorte.y * vh, recorte.w * vw, recorte.h * vh, 0, 0, 224, 224)
       const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
       const malo = (p.Porn || 0) + (p.Hentai || 0)
-      if (malo >= 0.9) return true
-      if (malo >= 0.6) dudosos++
+      if (malo >= 0.75) return true
+      if (malo >= 0.55) dudosos++
       if (dudosos >= 2) return true
     }
     return false
