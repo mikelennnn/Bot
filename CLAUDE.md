@@ -13,7 +13,7 @@
   2. Quitar la pausa (las dos partes de arriba) y subir.
   3. Vincular otra vez el número (el código de 8 dígitos sale en los logs de Suga).
 - **Número del bot actual: +57 316 972 8262** (`NUMERO=573169728262`). WhatsApp ya desconectó/baneó: +52 294 199 2629, +1 207 464 5686, +58 424 511 6313, (+51 902 466 542 se usó poco). Tener siempre un número de respaldo.
-- **Canal actual: `0029VbDvwVFIN9ificXu2a1c`** (`CANAL_INVITACION` en `lib/web.js`). Ya cerraron 3 canales por copyright.
+- **Canal actual: `0029Vb9OnoLEawdpOQcQw637`** (`CANAL_INVITACION` en `lib/web.js`; también el menú, ping y los href de la página). Ya cerraron/banearon 4 canales (el último por mandar demasiado rápido: WhatsApp aceptaba ~15 stickers/min con error 429).
 - **Pendiente: mudarse a un servidor con más internet** (ver §6). Oracle rechazó 2 tarjetas; se registró en **IBM LinuxONE Community Cloud** (esperando aprobación por correo, 1 día hábil).
 
 ## 1. Cómo trabajar con el dueño (muy importante)
@@ -101,7 +101,7 @@ chat de WhatsApp, lo envía y **el bot lo publica en un CANAL de WhatsApp** (ya 
   Si cierran el canal: el dueño crea otro con el número del bot como admin, me pasa el link, y cambio `CANAL_INVITACION` (bot y botón de la página toman el nuevo solos; también actualizar los href fijos en `web/index.html`).
 - Los **números** se caen seguido (detección de cliente no oficial). Para cambiar: `NUMERO` + `SESION_DIR` nuevo (p. ej. `/data/sesion_erzabot_<país>`) → Deploy → leer el código en logs → vincular en el celular (Dispositivos vinculados → Vincular con número).
 - Recomendaciones dadas: números reales con historial (no virtuales), canal de respaldo listo, no mandar demasiado rápido.
-- Grupos donde el bot no responde: `GDQuWpvGBbWI4JcpNKghzG`, `CpIIZ50p0gsBmyI7FQraBT`. Canal oficial viejo del menú: `0029Vb9eodxFsn0bzlsFDr0F`. Footer: `© Mikelennn\n© ErzaBot`.
+- Grupos donde el bot no responde: `GDQuWpvGBbWI4JcpNKghzG`, `CpIIZ50p0gsBmyI7FQraBT`. Footer: `© Mikelennn\n© ErzaBot`.
 
 ## 5. Decisiones del dueño (no repetir)
 
