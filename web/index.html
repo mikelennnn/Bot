@@ -253,8 +253,6 @@
     <div class="aviso" id="aviso">⚠️ No te salgas de la página: tu teléfono está haciendo el sticker</div>
     <div class="barra" id="barra"><i id="progreso"></i></div>
     <div class="estado" id="estado"></div>
-    <label id="pruebaImgBtn" for="pruebaImg" style="display:none;margin:10px 0 0;padding:12px;border-radius:12px;background:#1d3a1d;color:#cfeccb;text-align:center;font-weight:700;cursor:pointer">📷 Probar con una imagen (modo prueba)</label>
-    <input type="file" id="pruebaImg" accept="image/*" hidden>
     <pre id="pruebaDetector" style="display:none;margin:10px 0 0;padding:10px;border-radius:10px;background:#000;color:#9be28b;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word"></pre>
     <div class="listo" id="listo">
       <b id="listoTit">✅ ¡Listo! Tu sticker se mandará en un momento</b>
@@ -694,9 +692,8 @@
         MODO_PRUEBA = !MODO_PRUEBA
         $('pruebaDetector').style.display = MODO_PRUEBA ? 'block' : 'none'
         archivo.accept = MODO_PRUEBA ? 'video/*,image/*' : 'video/*' // en modo prueba también se pueden elegir imágenes
-        $('pruebaImgBtn').style.display = MODO_PRUEBA ? 'block' : 'none'
         $('pruebaDetector').textContent = MODO_PRUEBA
-          ? '🧪 MODO PRUEBA DEL DETECTOR ACTIVADO\nCon un VIDEO: elígelo arriba y toca "Crear sticker" (se revisan 12 cuadros). Con una IMAGEN: toca el botón verde "📷 Probar con una imagen". No se crea ni se manda ningún sticker.\nPara salir, toca otras 20 veces "¿Cómo funciona?".'
+          ? '🧪 MODO PRUEBA DEL DETECTOR ACTIVADO\nCon un VIDEO: elígelo y toca "Crear sticker" (se revisan 12 cuadros). Con una IMAGEN: elígela y el resultado sale al momento. No se crea ni se manda ningún sticker.\nPara salir, toca otras 20 veces "¿Cómo funciona?".'
           : ''
         mostrarEstado(MODO_PRUEBA ? '🧪 Modo prueba activado' : 'Modo prueba apagado')
       }
@@ -733,13 +730,6 @@
       URL.revokeObjectURL(url)
     }
   }
-  $('pruebaImg').addEventListener('change', async () => {
-    const f = $('pruebaImg').files[0]
-    $('pruebaImg').value = ''
-    if (!f || !MODO_PRUEBA) return
-    mostrarEstado('🧪 Imagen en modo prueba (no se manda nada)')
-    await probarImagen(f)
-  })
   function mostrarResultadoPrueba(detalle, prohibido) {
     const f = (x) => (x * 100).toFixed(0).padStart(3) + '%'
     const filas = detalle.map((d) => `cuadro ${String(d.k).padStart(2)}:  total ${f(d.malo)}  (porn ${f(d.porn)}, hentai ${f(d.hentai)}, sexy ${f(d.sexy)})${d.malo >= 0.75 ? '  ← pasa 75%' : d.malo >= 0.55 ? '  ← pasa 55%' : ''}`)
