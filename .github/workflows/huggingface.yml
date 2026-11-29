@@ -21,6 +21,21 @@ jobs:
           rm -rf .git herramientas
           # Hugging Face no acepta imágenes sin Git LFS: los íconos solo los usa la página de Vercel
           rm -f web/*.png
+          # El Dockerfile se crea solo aquí (si estuviera en el repo, Suga podría usarlo y romperse)
+          cat > Dockerfile <<'DOCKER'
+          FROM node:22-slim
+          WORKDIR /app
+          COPY package.json ./
+          RUN npm install --omit=dev --no-audit --no-fund
+          COPY . .
+          RUN mkdir -p /app/sesion && chown -R node:node /app
+          USER node
+          ENV NODE_ENV=production PORT=7860 SESION_DIR=/app/sesion
+          EXPOSE 7860
+          CMD ["node", "index.js"]
+          DOCKER
+          sed -i 's/^          //' Dockerfile
+          printf 'node_modules\nsesion_bot\n' > .dockerignore
           printf -- '---\ntitle: Erza-Bot\nemoji: 🔊\ncolorFrom: red\ncolorTo: gray\nsdk: docker\napp_port: 7860\npinned: false\n---\n\nBot de stickers con sonido.\n' > README.md
           git init -q -b main
           git config user.email "actions@users.noreply.github.com"
