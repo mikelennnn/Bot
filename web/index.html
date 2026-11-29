@@ -715,7 +715,8 @@
       modelosPrueba[nombre] = (async () => {
         if (nombre === 'MobileNetV2Mid') return cargarDetector() // ese ya es el que usa la página
         for (const f of MODELOS_PRUEBA[nombre]) await cargarScript(`${NSFW}/models/${f}`)
-        if (!window.nsfwjs) await cargarScript(`${NSFW}/browser/nsfwjs.min.js`)
+        // La librería se carga DE NUEVO después de los archivos del modelo: así sí lo encuentra
+        await cargarScript(`${NSFW}/browser/nsfwjs.min.js`)
         return window.nsfwjs.load(nombre)
       })()
       modelosPrueba[nombre].catch(() => delete modelosPrueba[nombre])
