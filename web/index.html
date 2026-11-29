@@ -355,7 +355,12 @@
   const $ = (id) => document.getElementById(id)
   // La página puede estar en Vercel o en el propio bot: los stickers siempre van al bot
   const BOT = 'https://jkwpsw8seppd-production-8cq97vw7.us-central1.suga.run'
-  const API = location.origin === BOT ? '' : BOT
+  // Lista de bots. Cada sticker se manda a UN solo bot (el que tenga menos fila), así nunca llegan repetidos.
+  // Para agregar el segundo bot: pon su link entre las comillas de abajo (déjalo vacío si no hay segundo bot).
+  const BOT_2 = ''
+  const BOTS = [BOT, BOT_2].filter(Boolean)
+  const baseDe = (b) => (location.origin === b ? '' : b)
+  const API = baseDe(BOT) // el bot principal: también da la página VIP y el conversor de respaldo
   // Página prioritaria: la sirve el bot en /vip/<clave>; sus stickers pasan primero y van a este número
   const VIP = location.origin === BOT && location.pathname.startsWith('/vip/')
   const CLAVE_VIP = VIP ? decodeURIComponent(location.pathname.slice(5)) : ''
@@ -407,11 +412,31 @@
   let pendiente = null // sticker de esta persona que sigue en la fila
 
   // ---------- Estado del bot ----------
+  let estadosBots = [] // lo último que dijo cada bot: [{ base, d }] (d = null si no respondió)
   async function info() {
-    try {
-      const d = await (await fetch(API + '/api/info?cliente=' + encodeURIComponent(CLIENTE), { cache: 'no-store' })).json()
-      pendiente = d.pendiente || null
-      conectado = d.conectado
+    const lista = VIP ? [BOT] : BOTS
+    estadosBots = await Promise.all(
+      lista.map(async (b) => {
+        const base = baseDe(b)
+        try {
+          const d = await (await fetch(base + '/api/info?cliente=' + encodeURIComponent(CLIENTE), { cache: 'no-store' })).json()
+          return { base, d }
+        } catch (e) {
+          return { base, d: null }
+        }
+      })
+    )
+    const vivos = estadosBots.filter((x) => x.d)
+    const buenos = vivos.filter((x) => x.d.conectado)
+    if (!vivos.length) {
+      conectado = false
+      pendiente = null
+      $('destino').textContent = 'No se pudo contactar al bot'
+    } else {
+      const d = (buenos[0] || vivos[0]).d
+      const conPendiente = vivos.find((x) => x.d.pendiente)
+      pendiente = conPendiente ? conPendiente.d.pendiente : null
+      conectado = buenos.length > 0
       maxSegundos = d.maxSegundos || 20
       if (d.canal) {
         // El link del canal lo da el bot: si cambia de canal, la página se actualiza sola
@@ -421,16 +446,24 @@
       $('destino').innerHTML = conectado ? 'Se enviará a <b></b>' : 'El bot no está conectado ahora mismo'
       if (conectado) $('destino').querySelector('b').textContent = VIP ? NUM_VIP + ' ⚡' : d.grupo
       if (d.grupo && !VIP) $('chatNombre').textContent = d.grupo
-      if (d.hoy > 0) {
-        $('contadorN').textContent = d.hoy.toLocaleString('es-MX')
+      const hoy = vivos.reduce((n, x) => n + (x.d.hoy || 0), 0)
+      if (hoy > 0) {
+        $('contadorN').textContent = hoy.toLocaleString('es-MX')
         $('contador').classList.add('visible')
       }
-      $('fila').textContent = VIP ? (d.enFilaVip ? `${d.enFilaVip} antes que tú` : '⚡ sin fila') : d.enFila ? `${d.enFila} enviándose` : ''
-    } catch (e) {
-      conectado = false
-      $('destino').textContent = 'No se pudo contactar al bot'
+      const enFila = vivos.reduce((n, x) => n + (x.d.enFila || 0), 0)
+      $('fila').textContent = VIP ? (d.enFilaVip ? `${d.enFilaVip} antes que tú` : '⚡ sin fila') : enFila ? `${enFila} enviándose` : ''
     }
     if (!trabajando) enviar.disabled = !(conectado && videoElegido)
+  }
+
+  // Elige a qué bot va este sticker: entre los conectados, el de menos fila (si están parejos, al azar)
+  function elegirBot(excluir) {
+    const buenos = estadosBots.filter((x) => x.d?.conectado && x.base !== excluir)
+    if (!buenos.length) return null
+    buenos.sort((a, b) => (a.d.enFila || 0) - (b.d.enFila || 0))
+    const parejos = buenos.filter((x) => (x.d.enFila || 0) - (buenos[0].d.enFila || 0) <= 10)
+    return parejos[Math.floor(Math.random() * parejos.length)].base
   }
 
   // ---------- Conversor (ffmpeg.wasm) ----------
@@ -584,11 +617,14 @@
 
   // ---------- Enviar al bot y esperar a que llegue al grupo ----------
   async function mandar({ sticker, audio, segundos }) {
+    // Cada sticker va a UN solo bot. Solo se cambia de bot si el primero no lo recibió (no hubo conexión o estaba ocupado).
+    let base = VIP ? API : elegirBot() ?? API
+    let fallos = 0
     // Si el bot está recibiendo muchos a la vez, responde "ocupado": se reintenta solo
     for (let intento = 1; ; intento++) {
       let r
       try {
-        r = await fetch(API + (VIP ? '/api/vip/sticker' : '/api/sticker'), {
+        r = await fetch(base + (VIP ? '/api/vip/sticker' : '/api/sticker'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/octet-stream', 'X-Cliente': CLIENTE, 'X-Tam-Sticker': String(sticker.length), 'X-Segundos': String(segundos), ...(VIP ? { 'X-Vip': CLAVE_VIP } : {}) },
           body: new Blob(audio ? [sticker, audio] : [sticker])
@@ -596,124 +632,26 @@
       } catch (e) {
         if (intento >= 40) throw new Error('No se pudo mandar el sticker al bot')
         mostrarEstado('Se cortó la conexión, reintentando…')
+        if (++fallos >= 3 && !VIP) {
+          const otro = elegirBot(base)
+          if (otro) { base = otro; fallos = 0 }
+        }
         await new Promise((res) => setTimeout(res, 3000))
         continue
       }
       const d = await r.json().catch(() => ({}))
-      if (r.ok) return d.id
+      if (r.ok) return { id: d.id, base }
       if (r.status === 503 && intento < 40) {
         mostrarEstado('Mucha gente mandando stickers, reintentando…')
+        if (!VIP && intento % 2 === 0) {
+          const otro = elegirBot(base)
+          if (otro) base = otro
+        }
         await new Promise((res) => setTimeout(res, 2000 + Math.random() * 3000))
         continue
       }
       throw new Error(d.error || 'No se pudo mandar el sticker al bot')
     }
-  }
-
-
-
-
-  // ---------- Detector de contenido prohibido (porno) ----------
-  // Corre en el teléfono (NSFWJS, modelo MobileNetV2Mid). Mira 12 cuadros repartidos por todo el pedazo elegido antes de hacer el sticker.
-  const NSFW = 'https://cdn.jsdelivr.net/npm/nsfwjs@4.3.0/dist'
-  const CUADROS = 12 // cuadros que se revisan, repartidos parejo en todo el pedazo
-  let detector = null
-  const cargarScript = (src) => new Promise((ok, mal) => {
-    const s = document.createElement('script')
-    s.src = src
-    s.onload = ok
-    s.onerror = mal
-    document.head.appendChild(s)
-  })
-  function cargarDetector() {
-    if (!detector) {
-      detector = (async () => {
-        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/model.min.js`)
-        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/group1-shard1of2.min.js`)
-        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/group1-shard2of2.min.js`)
-        await cargarScript(`${NSFW}/browser/nsfwjs.min.js`)
-        return window.nsfwjs.load('MobileNetV2Mid')
-      })()
-      detector.catch(() => (detector = null))
-    }
-    return detector
-  }
-
-  // true si parece porno: un cuadro muy claro o dos dudosos
-  async function esProhibido() {
-    let modelo
-    try {
-      modelo = await cargarDetector()
-    } catch (e) {
-      console.warn('[detector] no se pudo cargar', e)
-      return false // si no carga, no se le impide a la gente hacer su sticker
-    }
-    const lienzoTmp = document.createElement('canvas')
-    lienzoTmp.width = lienzoTmp.height = 224
-    const ctx = lienzoTmp.getContext('2d')
-    const { desde, hasta } = tramo()
-    const vw = vista.videoWidth, vh = vista.videoHeight
-    let dudosos = 0
-    for (let k = 0; k < CUADROS; k++) {
-      await new Promise((r) => {
-        vista.addEventListener('seeked', r, { once: true })
-        vista.currentTime = Math.min(vista.duration - 0.05, desde + ((hasta - desde) * (k + 0.5)) / CUADROS)
-        setTimeout(r, 1500)
-      })
-      ctx.fillStyle = '#000'
-      ctx.fillRect(0, 0, 224, 224)
-      ctx.drawImage(vista, recorte.x * vw, recorte.y * vh, recorte.w * vw, recorte.h * vh, 0, 0, 224, 224)
-      const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
-      const malo = (p.Porn || 0) + (p.Hentai || 0)
-      if (malo >= 0.9) return true
-      if (malo >= 0.6) dudosos++
-      if (dudosos >= 2) return true
-    }
-    return false
-  }
-
-  // ---------- Vista previa: simula cómo se verá el sticker en el chat del canal ----------
-  // Devuelve true si la persona toca "Enviar al canal", false si toca "Rehacer" o "Atrás"
-  function vistaPrevia({ sticker, audio }) {
-    const urlImg = URL.createObjectURL(new Blob([sticker], { type: 'image/webp' }))
-    const urlAudio = audio ? URL.createObjectURL(new Blob([audio], { type: 'audio/ogg' })) : null
-    const sonido = urlAudio ? new Audio(urlAudio) : null
-    const img = $('chatImg')
-    img.src = urlImg
-    $('chatIcono').style.display = audio ? 'grid' : 'none'
-    const donde = VIP ? 'Así le llegará al ' + NUM_VIP + '.' : 'Así se verá en el canal.'
-    $('chatTip').innerHTML = audio ? donde + ' <b>Toca el sticker</b> para oírlo.' : donde + ' Este video no tiene sonido.'
-    $('chatMandar').textContent = VIP ? '⚡ Enviar con prioridad' : '✅ Enviar al canal'
-    $('chatHora').textContent = '👁 1 · ' + new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
-    $('chat').classList.add('abierto')
-    document.body.style.overflow = 'hidden'
-    // Al tocarlo: la animación vuelve a empezar junto con el sonido (como en WhatsApp)
-    const tocar = () => {
-      img.src = ''
-      img.src = urlImg
-      if (sonido) {
-        sonido.currentTime = 0
-        sonido.play().catch(() => {})
-      }
-    }
-    $('chatSticker').addEventListener('click', tocar)
-    return new Promise((resolve) => {
-      const cerrar = (enviarlo) => {
-        $('chatSticker').removeEventListener('click', tocar)
-        sonido?.pause()
-        $('chat').classList.remove('abierto')
-        document.body.style.overflow = ''
-        setTimeout(() => { URL.revokeObjectURL(urlImg); if (urlAudio) URL.revokeObjectURL(urlAudio) }, 1000)
-        resolve(enviarlo)
-      }
-      $('chatMandar').onclick = () => {
-        // Se pide permiso para avisar cuando se publique (tiene que ser al tocar un botón)
-        if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
-        cerrar(true)
-      }
-      $('chatRehacer').onclick = () => cerrar(false)
-      $('chatAtras').onclick = () => cerrar(false)
-    })
   }
 
   // ---------- Aviso cuando el sticker ya se publicó ----------
@@ -727,14 +665,14 @@
       else new Notification(titulo, datos)
     } catch (e) {}
   }
-  async function seguirEnvio(id) {
+  async function seguirEnvio(id, base = API) {
     if (!id) return
     const limite = Date.now() + 30 * 60 * 1000
     while (Date.now() < limite) {
       await new Promise((r) => setTimeout(r, 20000)) // cada 20 s (antes 5): menos carga para el bot
       let d
       try {
-        const r = await fetch(API + '/api/estado?id=' + encodeURIComponent(id), { cache: 'no-store' })
+        const r = await fetch(base + '/api/estado?id=' + encodeURIComponent(id), { cache: 'no-store' })
         if (r.status === 404) return // el bot se reinició: ya no se sabe de este sticker
         d = await r.json()
       } catch (e) { continue }
@@ -984,12 +922,12 @@
       barra.style.display = 'block'
       mostrarEstado('Mandando el sticker al bot…')
       sinPorcentaje()
-      const id = await mandar(resultado)
+      const { id, base } = await mandar(resultado)
       $('listoTit').textContent = VIP ? '⚡ ¡Listo! Tu sticker pasa primero que todos' : '✅ ¡Listo! Tu sticker se mandará en un momento'
       $('listoTxt').innerHTML = VIP
         ? 'Llegará al <b>' + NUM_VIP + '</b> en unos segundos. Si dejas esta página abierta, te avisamos cuando llegue.'
         : 'Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
-      seguirEnvio(id)
+      seguirEnvio(id, base)
 
       // Ya está en el bot: aunque se salga, se manda igual
       trabajando = false
