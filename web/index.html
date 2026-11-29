@@ -253,7 +253,6 @@
     <div class="aviso" id="aviso">⚠️ No te salgas de la página: tu teléfono está haciendo el sticker</div>
     <div class="barra" id="barra"><i id="progreso"></i></div>
     <div class="estado" id="estado"></div>
-    <pre id="pruebaDetector" style="display:none;margin:10px 0 0;padding:10px;border-radius:10px;background:#000;color:#9be28b;font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-word"></pre>
     <div class="listo" id="listo">
       <b id="listoTit">✅ ¡Listo! Tu sticker se mandará en un momento</b>
       <p id="listoTxt">Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.</p>
@@ -265,7 +264,7 @@
 
   <section class="info">
     <details open>
-      <summary id="comoFunciona">📖 ¿Cómo funciona?</summary>
+      <summary>📖 ¿Cómo funciona?</summary>
       <div class="cuerpo">
         <ol>
           <li><b>Ábrela en tu navegador.</b> Si entraste desde TikTok, toca los <b>3 puntitos</b> de arriba y elige <b>"Abrir en el navegador"</b> (Chrome, Safari…). Dentro de TikTok la página puede no funcionar.</li>
@@ -641,7 +640,7 @@
   }
 
   // true si parece porno: un cuadro muy claro (75% o más) o dos cuadros dudosos (55% o más)
-  async function esProhibido(detalle = null) {
+  async function esProhibido() {
     let modelo
     try {
       modelo = await cargarDetector()
@@ -655,7 +654,6 @@
     const { desde, hasta } = tramo()
     const vw = vista.videoWidth, vh = vista.videoHeight
     let dudosos = 0
-    let prohibido = false
     for (let k = 0; k < CUADROS; k++) {
       await new Promise((r) => {
         vista.addEventListener('seeked', r, { once: true })
@@ -667,43 +665,11 @@
       ctx.drawImage(vista, recorte.x * vw, recorte.y * vh, recorte.w * vw, recorte.h * vh, 0, 0, 224, 224)
       const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
       const malo = (p.Porn || 0) + (p.Hentai || 0)
-      // Modo prueba: se guarda la puntuación de cada cuadro y se revisan todos (sin parar en el primero malo)
-      if (detalle) detalle.push({ k: k + 1, malo, porn: p.Porn || 0, hentai: p.Hentai || 0, sexy: p.Sexy || 0 })
-      if (malo >= 0.75) prohibido = true
+      if (malo >= 0.75) return true
       if (malo >= 0.55) dudosos++
-      if (dudosos >= 2) prohibido = true
-      if (prohibido && !detalle) return true
+      if (dudosos >= 2) return true
     }
-    return prohibido
-  }
-
-  // ---------- Modo prueba del detector (se activa tocando 20 veces "¿Cómo funciona?") ----------
-  // Muestra la puntuación de cada cuadro y NO crea ni manda ningún sticker.
-  let MODO_PRUEBA = false
-  ;(() => {
-    const el = $('comoFunciona')
-    let n = 0, t
-    el.addEventListener('click', () => {
-      n++
-      clearTimeout(t)
-      t = setTimeout(() => { n = 0 }, 4000)
-      if (n >= 20) {
-        n = 0
-        MODO_PRUEBA = !MODO_PRUEBA
-        $('pruebaDetector').style.display = MODO_PRUEBA ? 'block' : 'none'
-        $('pruebaDetector').textContent = MODO_PRUEBA
-          ? '🧪 MODO PRUEBA DEL DETECTOR ACTIVADO\nElige un video y toca "Crear sticker": se revisan los 12 cuadros y se muestran sus puntuaciones. No se crea ni se manda ningún sticker.\nPara salir, toca otras 20 veces "¿Cómo funciona?".'
-          : ''
-        mostrarEstado(MODO_PRUEBA ? '🧪 Modo prueba activado' : 'Modo prueba apagado')
-      }
-    })
-  })()
-  function mostrarResultadoPrueba(detalle, prohibido) {
-    const f = (x) => (x * 100).toFixed(0).padStart(3) + '%'
-    const filas = detalle.map((d) => `cuadro ${String(d.k).padStart(2)}:  total ${f(d.malo)}  (porn ${f(d.porn)}, hentai ${f(d.hentai)}, sexy ${f(d.sexy)})${d.malo >= 0.75 ? '  ← pasa 75%' : d.malo >= 0.55 ? '  ← pasa 55%' : ''}`)
-    const max = Math.max(...detalle.map((d) => d.malo))
-    const sobre55 = detalle.filter((d) => d.malo >= 0.55).length
-    $('pruebaDetector').textContent = `🧪 RESULTADO DEL DETECTOR\n${filas.join('\n')}\n\nmáximo: ${f(max)} | cuadros ≥55%: ${sobre55} | umbrales: 1 cuadro ≥75% o 2 cuadros ≥55%\nVEREDICTO: ${prohibido ? '🚫 SE BLOQUEARÍA' : '✅ PASARÍA'}\n(No se creó ni se mandó ningún sticker.)`
+    return false
   }
 
   // ---------- Vista previa: simula cómo se verá el sticker en el chat del canal ----------
@@ -1001,13 +967,6 @@
       editor.classList.add('bloqueado')
       mostrarEstado('Revisando el video…')
       sinPorcentaje()
-      if (MODO_PRUEBA) {
-        const detalle = []
-        const veredicto = await esProhibido(detalle)
-        mostrarResultadoPrueba(detalle, veredicto)
-        mostrarEstado('🧪 Prueba terminada: mira las puntuaciones abajo')
-        return // en modo prueba nunca se crea ni se manda un sticker
-      }
       if (await esProhibido()) throw new Error('Ese video parece tener contenido prohibido (porno). No se puede mandar.')
       const resultado = await hacerSticker(f, { inicio: tramo().desde, duracion: Number(dura.value), recorte })
 
