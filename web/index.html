@@ -357,7 +357,7 @@
   const BOT = 'https://jkwpsw8seppd-production-8cq97vw7.us-central1.suga.run'
   // Lista de bots. Cada sticker se manda a UN solo bot (el que tenga menos fila), así nunca llegan repetidos.
   // Para agregar el segundo bot: pon su link entre las comillas de abajo (déjalo vacío si no hay segundo bot).
-  const BOT_2 = 'https://3rgbejnnwfe8-production-fyhdux1v.us-central1.suga.run'
+  const BOT_2 = ''
   const BOTS = [BOT, BOT_2].filter(Boolean)
   const baseDe = (b) => (location.origin === b ? '' : b)
   const API = baseDe(BOT) // el bot principal: también da la página VIP y el conversor de respaldo
