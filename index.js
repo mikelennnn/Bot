@@ -16,9 +16,6 @@ import { datosGrupoGuardados, escucharGrupos, cacheDispositivos, recibosRapidos,
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const CARPETA_SESION = process.env.SESION_DIR || path.join(__dirname, 'sesion_bot')
-// Segundo bot (opcional): mismo número, otro dispositivo vinculado, con su propia carpeta de sesión.
-// Solo se prende si existe la variable SESION_DIR_2. Se vincula con su propio código de 8 dígitos.
-const CARPETA_SESION_2 = process.env.SESION_DIR_2 || null
 const PREFIJO = '#'
 
 // Borra la sesión del número anterior (+52 294 199 2629), que ya no se usa
@@ -33,7 +30,7 @@ const GRUPOS_IGNORADOS = ['GDQuWpvGBbWI4JcpNKghzG', 'CpIIZ50p0gsBmyI7FQraBT']
 const jidsIgnorados = new Set()
 
 const comandos = new Map()
-const pidiendoCodigo = [false, false] // uno por sesión
+let pidiendoCodigo = false
 
 async function cargarComandos(dir) {
   for (const entrada of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -77,13 +74,10 @@ function preguntar(texto) {
   )
 }
 
-const llavesEnMemoria = [null, null]
-let segundoIniciado = false
+let llavesEnMemoria = null
 
-// indice 0 = bot principal (responde comandos); indice 1 = segundo bot (solo publica stickers)
-async function iniciar(indice = 0) {
-  const carpeta = indice ? CARPETA_SESION_2 : CARPETA_SESION
-  const { state, saveCreds } = await useMultiFileAuthState(carpeta)
+async function iniciar() {
+  const { state, saveCreds } = await useMultiFileAuthState(CARPETA_SESION)
   // Cualquier cambio de llaves o credenciales se marca para el respaldo (Hugging Face)
   const guardarLlaves = state.keys.set.bind(state.keys)
   state.keys.set = async (datos) => {
@@ -98,7 +92,7 @@ async function iniciar(indice = 0) {
     logger,
     // Llaves en memoria: antes cada envío leía cientos de archivos del disco.
     // Se conserva entre reconexiones para no volver a cargar todo desde cero.
-    auth: { creds: state.creds, keys: (llavesEnMemoria[indice] ||= makeCacheableSignalKeyStore(state.keys, logger)) },
+    auth: { creds: state.creds, keys: (llavesEnMemoria ||= makeCacheableSignalKeyStore(state.keys, logger)) },
     cachedGroupMetadata: datosGrupoGuardados,
     userDevicesCache: cacheDispositivos,
     browser: Browsers.ubuntu('Chrome'),
@@ -116,8 +110,8 @@ async function iniciar(indice = 0) {
 
   sock.ev.on('connection.update', async ({ connection, lastDisconnect, qr }) => {
     // Primera vez: pedir número y generar código de 8 dígitos
-    if (qr && !sock.authState.creds.registered && !pidiendoCodigo[indice]) {
-      pidiendoCodigo[indice] = true
+    if (qr && !sock.authState.creds.registered && !pidiendoCodigo) {
+      pidiendoCodigo = true
       const entrada =
         process.env.NUMERO ||
         (await preguntar(
@@ -126,41 +120,33 @@ async function iniciar(indice = 0) {
       const numero = entrada.replace(/\D/g, '')
       try {
         const codigo = await sock.requestPairingCode(numero)
-        console.log(`\nTu código de vinculación${indice ? ' (BOT 2, mismo número)' : ''}: ${codigo}`)
+        console.log(`\nTu código de vinculación: ${codigo}`)
         console.log('WhatsApp > Dispositivos vinculados > Vincular con número de teléfono\n')
       } catch (e) {
         console.log('Error al pedir el código:', e?.message || e)
-        pidiendoCodigo[indice] = false
+        pidiendoCodigo = false
       }
     }
 
     if (connection === 'open') {
-      console.log(`✅ Bot conectado${CARPETA_SESION_2 ? ` (bot ${indice + 1})` : ''}`)
-      respaldarSesion(carpeta, true) // copia inmediata (sobre todo justo después de vincular)
-      if (!indice) cargarGruposIgnorados(sock)
-      actualizarConexion(sock, indice)
+      console.log('✅ Bot conectado')
+      respaldarSesion(CARPETA_SESION, true) // copia inmediata (sobre todo justo después de vincular)
+      cargarGruposIgnorados(sock)
+      actualizarConexion(sock)
       prepararCanal(sock)
-      // El segundo bot arranca cuando el primero ya está conectado, para que los códigos de vinculación salgan de uno en uno
-      if (!indice && CARPETA_SESION_2 && !segundoIniciado) {
-        segundoIniciado = true
-        iniciar(1).catch((e) => console.log('No se pudo iniciar el bot 2:', e?.message || e))
-      }
     }
 
     if (connection === 'close') {
-      pidiendoCodigo[indice] = false
+      pidiendoCodigo = false
       const codigo = lastDisconnect?.error?.output?.statusCode
       if (codigo === DisconnectReason.loggedOut) {
-        console.log(`Sesión cerrada${indice ? ' (bot 2)' : ''}. Borrando sesión para vincular de nuevo...`)
-        fs.rmSync(carpeta, { recursive: true, force: true })
-        llavesEnMemoria[indice] = null // sesión nueva: llaves nuevas
+        console.log('Sesión cerrada. Borrando sesión para vincular de nuevo...')
+        fs.rmSync(CARPETA_SESION, { recursive: true, force: true })
+        llavesEnMemoria = null // sesión nueva: llaves nuevas
       }
-      setTimeout(() => iniciar(indice), 3000)
+      setTimeout(iniciar, 3000)
     }
   })
-
-  // Solo el bot principal responde comandos (si no, cada comando se contestaría dos veces)
-  if (indice) return
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return
