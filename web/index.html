@@ -691,45 +691,13 @@
         n = 0
         MODO_PRUEBA = !MODO_PRUEBA
         $('pruebaDetector').style.display = MODO_PRUEBA ? 'block' : 'none'
-        archivo.accept = MODO_PRUEBA ? 'video/*,image/*' : 'video/*' // en modo prueba también se pueden elegir imágenes
         $('pruebaDetector').textContent = MODO_PRUEBA
-          ? '🧪 MODO PRUEBA DEL DETECTOR ACTIVADO\nCon un VIDEO: elígelo y toca "Crear sticker" (se revisan 12 cuadros). Con una IMAGEN: elígela y el resultado sale al momento. No se crea ni se manda ningún sticker.\nPara salir, toca otras 20 veces "¿Cómo funciona?".'
+          ? '🧪 MODO PRUEBA DEL DETECTOR ACTIVADO\nElige un video y toca "Crear sticker": se revisan los 12 cuadros y se muestran sus puntuaciones. No se crea ni se manda ningún sticker.\nPara salir, toca otras 20 veces "¿Cómo funciona?".'
           : ''
         mostrarEstado(MODO_PRUEBA ? '🧪 Modo prueba activado' : 'Modo prueba apagado')
       }
     })
   })()
-  // Modo prueba con una imagen: se revisa como si fuera un solo cuadro
-  async function probarImagen(f) {
-    $('pruebaDetector').textContent = '🧪 Revisando la imagen…'
-    let modelo
-    try {
-      modelo = await cargarDetector()
-    } catch (e) {
-      $('pruebaDetector').textContent = '🧪 No se pudo cargar el detector. Revisa tu internet e inténtalo otra vez.'
-      return
-    }
-    const url = URL.createObjectURL(f)
-    try {
-      const img = new Image()
-      await new Promise((ok, mal) => { img.onload = ok; img.onerror = mal; img.src = url })
-      const lienzoTmp = document.createElement('canvas')
-      lienzoTmp.width = lienzoTmp.height = 224
-      const ctx = lienzoTmp.getContext('2d')
-      ctx.fillStyle = '#000'
-      ctx.fillRect(0, 0, 224, 224)
-      ctx.drawImage(img, 0, 0, 224, 224) // igual que con los cuadros de video: la imagen completa a 224×224
-      const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
-      const malo = (p.Porn || 0) + (p.Hentai || 0)
-      const f1 = (x) => (x * 100).toFixed(0).padStart(3) + '%'
-      const bloquea = malo >= 0.75
-      $('pruebaDetector').textContent = `🧪 RESULTADO CON IMAGEN (${f.name})\ntotal porn+hentai: ${f1(malo)}\n  porn ${f1(p.Porn || 0)} | hentai ${f1(p.Hentai || 0)} | sexy ${f1(p.Sexy || 0)} | neutral ${f1(p.Neutral || 0)} | dibujo ${f1(p.Drawing || 0)}\n\nCon un video se bloquea si 1 cuadro ≥75% o 2 cuadros ≥55%.\nEsta imagen es un solo cuadro: ${bloquea ? '🚫 SE BLOQUEARÍA (≥75%)' : malo >= 0.55 ? '⚠️ ' + f1(malo) + ' (pasa 55%: contaría como dudoso, se bloquearía si hay otro cuadro igual)' : '✅ PASARÍA'}\n(No se creó ni se mandó ningún sticker.)`
-    } catch (e) {
-      $('pruebaDetector').textContent = '🧪 No se pudo abrir esa imagen.'
-    } finally {
-      URL.revokeObjectURL(url)
-    }
-  }
   function mostrarResultadoPrueba(detalle, prohibido) {
     const f = (x) => (x * 100).toFixed(0).padStart(3) + '%'
     const filas = detalle.map((d) => `cuadro ${String(d.k).padStart(2)}:  total ${f(d.malo)}  (porn ${f(d.porn)}, hentai ${f(d.hentai)}, sexy ${f(d.sexy)})${d.malo >= 0.75 ? '  ← pasa 75%' : d.malo >= 0.55 ? '  ← pasa 55%' : ''}`)
@@ -966,12 +934,6 @@
     mostrarEstado('')
     $('listo').style.display = 'none'
     if (!f) return
-    if (MODO_PRUEBA && f.type.startsWith('image/')) {
-      mostrarEstado('🧪 Imagen en modo prueba (no se manda nada)')
-      await probarImagen(f)
-      archivo.value = ''
-      return
-    }
     if (!f.type.startsWith('video/')) { mostrarEstado('Ese archivo no es un video', 'error'); archivo.value = ''; return }
     $('nombre').textContent = f.name
     enviar.disabled = true
