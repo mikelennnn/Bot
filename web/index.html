@@ -583,86 +583,7 @@
   }
 
   // ---------- Enviar al bot y esperar a que llegue al grupo ----------
-  // ---------- Subida directa: el navegador sube a WhatsApp y el bot solo publica ----------
-  // Mismo EXIF que pone el bot (nombre del paquete y autor); aquí hay que ponerlo antes de subir
-  function ponerDatosStickerWeb(webp, nombre, autor) {
-    const json = new TextEncoder().encode(JSON.stringify({ 'sticker-pack-id': 'erza-bot-md-stickers', 'sticker-pack-name': nombre, 'sticker-pack-publisher': autor, emojis: ['♦️'] }))
-    const cab = new Uint8Array([0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00])
-    new DataView(cab.buffer).setUint32(14, json.length, true)
-    const exif = new Uint8Array(cab.length + json.length)
-    exif.set(cab, 0)
-    exif.set(json, cab.length)
-    const ascii = (a, i, n) => String.fromCharCode(...a.subarray(i, i + n))
-    if (ascii(webp, 0, 4) !== 'RIFF' || ascii(webp, 8, 4) !== 'WEBP') return webp
-    const vista = new DataView(webp.buffer, webp.byteOffset, webp.byteLength)
-    const bloques = []
-    let i = 12, tieneVp8x = false
-    while (i + 8 <= webp.length) {
-      const tipo = ascii(webp, i, 4)
-      const tam = vista.getUint32(i + 4, true)
-      const fin = i + 8 + tam + (tam % 2)
-      const b = webp.slice(i, Math.min(fin, webp.length))
-      if (tipo === 'VP8X') { b[8] |= 0x08; tieneVp8x = true }
-      if (tipo !== 'EXIF') bloques.push(b)
-      i = fin
-    }
-    if (!tieneVp8x) return webp
-    const encExif = new Uint8Array(8 + exif.length + (exif.length % 2))
-    encExif.set([0x45, 0x58, 0x49, 0x46], 0)
-    new DataView(encExif.buffer).setUint32(4, exif.length, true)
-    encExif.set(exif, 8)
-    bloques.push(encExif)
-    const cuerpo = bloques.reduce((n, b) => n + b.length, 0)
-    const salida = new Uint8Array(12 + cuerpo)
-    salida.set([0x52, 0x49, 0x46, 0x46], 0)
-    new DataView(salida.buffer).setUint32(4, cuerpo + 4, true)
-    salida.set([0x57, 0x45, 0x42, 0x50], 8)
-    let o = 12
-    for (const b of bloques) { salida.set(b, o); o += b.length }
-    return salida
-  }
-  async function subirAWhatsApp(permiso, ruta, bytes) {
-    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-    const b64 = btoa(String.fromCharCode(...hash))
-    const enc = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-    const url = `https://${permiso.host}${ruta}/${enc}?auth=${encodeURIComponent(permiso.auth)}&token=${enc}&server_thumb_gen=1`
-    let r
-    try {
-      r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: new Blob([bytes]) })
-    } catch (e) {
-      throw new Error('WhatsApp bloqueó la subida desde el navegador (' + (e.message || e) + ')')
-    }
-    const d = await r.json().catch(() => ({}))
-    if (!r.ok || !(d.url || d.direct_path)) throw new Error('WhatsApp rechazó la subida: HTTP ' + r.status + ' ' + JSON.stringify(d).slice(0, 150))
-    return { url: d.url || d.direct_path, directPath: d.direct_path, sha256: b64, length: bytes.length }
-  }
-  async function mandarDirecto({ sticker, audio, segundos }) {
-    const t0 = performance.now()
-    mostrarEstado('Pidiendo permiso de subida…')
-    let r = await fetch(API + '/api/directo/permiso', { method: 'POST', headers: { 'X-Cliente': CLIENTE } })
-    let d = await r.json().catch(() => ({}))
-    if (!r.ok) throw new Error(d.error || 'No se pudo pedir el permiso de subida')
-    mostrarEstado('Subiendo directo a WhatsApp…')
-    const webp = ponerDatosStickerWeb(sticker, '♦️ Erza-Bot-MD ♦️\nhttps://stickers-con-sonido.vercel.app/\n', 'mikelennn')
-    const [st, au] = await Promise.all([
-      subirAWhatsApp(d, '/newsletter/newsletter-sticker', webp),
-      audio ? subirAWhatsApp(d, '/newsletter/newsletter-audio', audio) : null
-    ])
-    const tSubida = ((performance.now() - t0) / 1000).toFixed(1)
-    mostrarEstado('Publicando en el canal…')
-    r = await fetch(API + '/api/directo/publicar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sticker: st, audio: au, segundos })
-    })
-    d = await r.json().catch(() => ({}))
-    if (!r.ok) throw new Error(d.error || 'No se pudo publicar en el canal')
-    console.log('[directo] subida ' + tSubida + ' s, total ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s')
-    mostrarEstado('Listo: subida directa en ' + tSubida + ' s')
-    return d.id
-  }
-
-  async function mandarNormal({ sticker, audio, segundos }) {
+  async function mandar({ sticker, audio, segundos }) {
     // Si el bot está recibiendo muchos a la vez, responde "ocupado": se reintenta solo
     for (let intento = 1; ; intento++) {
       let r
@@ -686,25 +607,6 @@
         continue
       }
       throw new Error(d.error || 'No se pudo mandar el sticker al bot')
-    }
-  }
-
-  // Primero la subida directa a WhatsApp; si falla, el método de antes (el bot recibe el archivo).
-  // Si fallan los dos, el mensaje dice cuál falló y por qué.
-  async function mandar(datos) {
-    if (VIP) return mandarNormal(datos)
-    let errDirecto
-    try {
-      return await mandarDirecto(datos)
-    } catch (e) {
-      errDirecto = e
-      console.warn('[directo] falló, se usa el método normal:', e)
-    }
-    mostrarEstado('Mandando por el otro método…')
-    try {
-      return await mandarNormal(datos)
-    } catch (e) {
-      throw new Error('No se pudo mandar. Directo: ' + (errDirecto?.message || errDirecto) + ' | Normal: ' + (e?.message || e))
     }
   }
 
