@@ -614,8 +614,9 @@
 
 
   // ---------- Detector de contenido prohibido (porno) ----------
-  // Corre en el teléfono (NSFWJS). Mira 5 cuadros del pedazo elegido antes de hacer el sticker.
+  // Corre en el teléfono (NSFWJS, modelo MobileNetV2Mid). Mira 12 cuadros repartidos por todo el pedazo elegido antes de hacer el sticker.
   const NSFW = 'https://cdn.jsdelivr.net/npm/nsfwjs@4.3.0/dist'
+  const CUADROS = 12 // cuadros que se revisan, repartidos parejo en todo el pedazo
   let detector = null
   const cargarScript = (src) => new Promise((ok, mal) => {
     const s = document.createElement('script')
@@ -627,10 +628,11 @@
   function cargarDetector() {
     if (!detector) {
       detector = (async () => {
-        await cargarScript(`${NSFW}/models/mobilenet_v2/model.min.js`)
-        await cargarScript(`${NSFW}/models/mobilenet_v2/group1-shard1of1.min.js`)
+        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/model.min.js`)
+        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/group1-shard1of2.min.js`)
+        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/group1-shard2of2.min.js`)
         await cargarScript(`${NSFW}/browser/nsfwjs.min.js`)
-        return window.nsfwjs.load('MobileNetV2')
+        return window.nsfwjs.load('MobileNetV2Mid')
       })()
       detector.catch(() => (detector = null))
     }
@@ -652,10 +654,10 @@
     const { desde, hasta } = tramo()
     const vw = vista.videoWidth, vh = vista.videoHeight
     let dudosos = 0
-    for (let k = 0; k < 5; k++) {
+    for (let k = 0; k < CUADROS; k++) {
       await new Promise((r) => {
         vista.addEventListener('seeked', r, { once: true })
-        vista.currentTime = Math.min(vista.duration - 0.05, desde + ((hasta - desde) * (k + 0.5)) / 5)
+        vista.currentTime = Math.min(vista.duration - 0.05, desde + ((hasta - desde) * (k + 0.5)) / CUADROS)
         setTimeout(r, 1500)
       })
       ctx.fillStyle = '#000'
