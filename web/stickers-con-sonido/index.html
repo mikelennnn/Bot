@@ -198,6 +198,13 @@
   .modal .caja img { width: 170px; height: auto; display: block; margin: 0 auto 10px; }
   .modal .caja b { font-size: 1.3rem; }
   .modal .caja p { margin: 10px 0 0; color: var(--gris); line-height: 1.5; }
+  .modal .caja .volvemos { color: var(--texto); font-weight: 600; }
+  .reloj { font-variant-numeric: tabular-nums; color: var(--amarillo); font-size: 1.15em; }
+  .cierre { margin: -8px 0 18px; padding: 14px; border-radius: 14px; text-align: center; display: grid; gap: 4px;
+    background: rgba(255, 79, 195, .12); border: 1px solid var(--rojo-claro); }
+  .cierre[hidden] { display: none; }
+  .cierre > b { font-size: 1.1rem; }
+  .cierre .reloj { font-size: 1.5rem; }
   .modal .caja .canal { margin: 18px 0 0; }
   .modal .caja .cerrar { background: transparent; border: 1px solid var(--borde); color: var(--gris); font-weight: 600; margin-top: 10px; }
 </style>
@@ -207,6 +214,7 @@
   <a class="inicio" href="/">‹ Inicio</a>
   <h1 class="titulo">Stickers con sonido</h1>
   <p class="sub">Hazlo desde un video, gratis</p>
+  <div class="cierre" id="cierre" hidden><b>Fuera de servicio</b><span>Volvemos en <b class="reloj">--:--:--</b></span></div>
   <a class="canal" id="canalArriba" href="https://whatsapp.com/channel/0029Vb9MyVDB4hdIr38qm61Y" target="_blank" rel="noopener">📢 Únete al canal: ahí llegan los stickers</a>
   <p class="prohibido">🚫 <b>Prohibido porno o gore</b></p>
   <p class="contador" id="contador">🔥 Hoy se hicieron <b id="contadorN">0</b> stickers</p>
@@ -301,6 +309,7 @@
   <div class="caja">
     <b>Fuera de servicio</b>
     <p>Por ahora no estamos recibiendo stickers. <b>Únete al canal</b> para no perderte nada y enterarte cuando abramos.</p>
+    <p class="volvemos">Volvemos en <b class="reloj">--:--:--</b></p>
     <a class="canal" id="canalPausa" href="https://whatsapp.com/channel/0029Vb9MyVDB4hdIr38qm61Y" target="_blank" rel="noopener">📢 Únete al canal</a>
     <button type="button" class="cerrar" id="cerrarAviso">Cerrar</button>
   </div>
@@ -341,7 +350,9 @@
     $('chatNombre').textContent = NUM_VIP
   }
   // Mientras esté en true, "Elige un video" solo muestra el aviso de fuera de servicio. Para abrir: false (y PAUSADO=false en lib/web.js)
-  const FUERA_DE_SERVICIO = false
+  const FUERA_DE_SERVICIO = true
+  // Hora (UTC) que muestra la cuenta regresiva del aviso. Al llegar a cero NO se abre sola: se abre poniendo FUERA_DE_SERVICIO = false
+  const VOLVEMOS = '2026-12-01T00:01:00Z'
   const archivo = $('archivo'), vista = $('vista'), enviar = $('enviar')
   const barra = $('barra'), progreso = $('progreso'), estado = $('estado'), aviso = $('aviso')
 
@@ -1016,6 +1027,16 @@
   // ---------- Elegir video ----------
   // Fuera de servicio: al tocar "Elige un video" no se abre la galería, sale el aviso con el botón del canal
   if (FUERA_DE_SERVICIO) {
+    // Cuenta regresiva exacta hasta VOLVEMOS (al llegar a cero dice "unos momentos"; la página sigue cerrada)
+    $('cierre').hidden = false
+    const relojes = document.querySelectorAll('.reloj')
+    const pintar = () => {
+      const falta = Math.max(0, Math.floor((Date.parse(VOLVEMOS) - Date.now()) / 1000))
+      const dos = (n) => String(n).padStart(2, '0')
+      const txt = falta > 0 ? `${dos(Math.floor(falta / 3600))}:${dos(Math.floor(falta / 60) % 60)}:${dos(falta % 60)}` : 'unos momentos'
+      relojes.forEach((r) => { r.textContent = txt })
+    }
+    pintar(); setInterval(pintar, 1000)
     const aviso_cerrado = $('cerrado')
     document.querySelector('label.zona').addEventListener('click', (e) => { e.preventDefault(); aviso_cerrado.classList.add('abierto') })
     $('cerrarAviso').addEventListener('click', () => aviso_cerrado.classList.remove('abierto'))
