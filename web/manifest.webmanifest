@@ -1,12 +1,12 @@
 {
-  "name": "Erza-Bot Stickers con sonido",
-  "short_name": "Stickers",
+  "name": "Zazzu | Stickers con sonido",
+  "short_name": "Zazzu",
   "description": "Haz stickers con sonido para WhatsApp desde un video.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#0d0708",
-  "theme_color": "#0d0708",
+  "background_color": "#12062a",
+  "theme_color": "#12062a",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

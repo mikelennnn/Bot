@@ -6,6 +6,8 @@
 
 ## 0. ESTADO ACTUAL (lo primero que hay que saber)
 
+- **30 nov: NUEVA MARCA "Zazzu"** (se dice "sá-su"; mascota morada con audífonos; logo en `web/logo.png`, íconos `web/icon-192.png`/`icon-512.png`; colores morado #8f2cff, rosa #ff4fc3, amarillo #ffd23f). La página ya está abierta con el estilo nuevo, pero con `FUERA_DE_SERVICIO = true` (en el `<script>` de `web/index.html`): al tocar "Elige un video" sale el aviso "Fuera de servicio" + botón del canal. El bot sigue con `PAUSADO = true`. **Para abrir de verdad:** `FUERA_DE_SERVICIO = false` en la página y `PAUSADO = false` en `lib/web.js`, en un solo push. **Pendiente (1 dic, 7:00 am México, hay recordatorio):** cambiar el nombre del paquete de stickers (`PAQUETE` en `lib/sticker.js` y `PAQUETE_WEB` en la página, siguen diciendo "Erza-Bot-MD"), `#menu`/`#ping`, y el correo de contacto (sigue erzabotmd@gmail.com). Canal: nombre nuevo `〔💜 𝐙𝐚𝐳𝐳𝐮 | 𝐒𝐭𝐢𝐜𝐤𝐞𝐫𝐬 𝐜𝐨𝐧 𝐬𝐨𝐧𝐢𝐝𝐨 💜〕` (lo cambia el dueño en WhatsApp). Link de Vercel se queda igual hasta tener dominio propio.
+
 - **La página y el bot están CERRADOS temporalmente (pausa nocturna del 29 nov).** Hay que **abrirlos MAÑANA TEMPRANO (30 nov)**.
   Para abrir, ver **§0.1 "Cómo quitar la pausa"** (dos cambios + un solo push).
 - La página cerrada muestra: "Fuera de servicio — Abrimos mañana temprano" y solo el botón verde de unirse al canal.
