@@ -122,7 +122,7 @@
     background: rgba(255, 79, 195, .12); border: 1px solid rgba(255, 79, 195, .5); color: #ffd9f1; }
   .prohibido b { color: #fff; }
   .nota { color: var(--gris); font-size: .82rem; text-align: center; margin-top: 16px; line-height: 1.5; }
-  /* ---------- Información: cómo funciona, preguntas, privacidad, contacto ---------- */
+  /* ---------- Información: cómo funciona y preguntas (privacidad y contacto están en /privacidad y /contacto) ---------- */
   .info { margin-top: 22px; display: grid; gap: 10px; }
   .info details { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; overflow: hidden; }
   .info summary { cursor: pointer; padding: 14px 16px; font-weight: 700; list-style: none; display: flex; align-items: center; gap: 8px; }
@@ -174,7 +174,8 @@
   .chat-acciones .rehacer:hover:not(:disabled) { background: #374953; }
   .chat-acciones .mandar { background: #00a884; }
   .chat-acciones .mandar:hover:not(:disabled) { background: #06cf9c; }
-  footer { text-align: center; color: var(--gris); font-size: .8rem; margin-top: 22px; }
+  footer { text-align: center; color: var(--gris); font-size: .8rem; margin-top: 22px; line-height: 1.9; }
+  footer a { color: var(--gris); }
 
 
   /* ---------- Logo y encabezado ---------- */
@@ -291,33 +292,9 @@
         <p>Porno, gore o contenido violento. Evita también canciones o audios famosos: por derechos de autor nos pueden cerrar el canal.</p>
       </div>
     </details>
-
-    <details>
-      <summary>🔒 Política de privacidad</summary>
-      <div class="cuerpo">
-        <ul>
-          <li><b>Tu video no se sube a ningún lado.</b> Se procesa dentro de tu celular, en el navegador. Solo se envía el sticker ya terminado (la imagen animada y su audio).</li>
-          <li><b>Los stickers se publican en un canal público de WhatsApp</b>, así que cualquiera que siga el canal puede verlos, guardarlos y reenviarlos. No hagas stickers de cosas que no quieras que se vean.</li>
-          <li><b>No pedimos tu nombre, número ni correo.</b> Tu navegador guarda un código al azar solo para limitar a un sticker en fila por persona.</li>
-          <li>Mientras espera su turno, el sticker se guarda un momento en el servidor del bot y <b>se borra al mandarse</b>.</li>
-          <li>Usamos <b>Vercel Web Analytics</b> para contar visitas de forma anónima (país, tipo de dispositivo), sin cookies.</li>
-          <li>El conversor y el detector de contenido prohibido se descargan de <b>jsDelivr</b> (un servicio público) y funcionan dentro de tu celular.</li>
-          <li>Si quieres que quitemos un sticker del canal, escríbenos al correo de contacto.</li>
-        </ul>
-        <p class="gris">Esta página no está afiliada a WhatsApp ni a Meta.</p>
-      </div>
-    </details>
-
-    <details>
-      <summary>✉️ Contacto</summary>
-      <div class="cuerpo">
-        <p>¿Dudas, problemas o quieres que quitemos un sticker? Escríbenos a:</p>
-        <p><a href="mailto:erzabotmd@gmail.com"><b>erzabotmd@gmail.com</b></a></p>
-      </div>
-    </details>
   </section>
 
-  <footer>© Mikelennn · © Zazzu</footer>
+  <footer>© Mikelennn · © Zazzu<br><a href="/privacidad">Privacidad</a> · <a href="/contacto">Contacto</a></footer>
 </main>
 
 <div class="modal" id="cerrado" role="dialog" aria-modal="true" aria-label="Fuera de servicio">
