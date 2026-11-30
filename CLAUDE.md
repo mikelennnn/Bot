@@ -6,14 +6,14 @@
 
 ## 0. ESTADO ACTUAL (lo primero que hay que saber)
 
-- **La página está EN PAUSA** (`PAUSADO = true` en `lib/web.js` y `<body class="pausado">` en `web/index.html`).
+- **La página está ABIERTA y funcionando** (`PAUSADO = false`, sin clase `pausado`). Los stickers se mandan por **subida directa desde el celular** (el bot solo publica; fila por canal guardada en disco, 16/min por canal, reintentos y reenvío automático) con respaldo por el bot.
 - **La cuenta de Suga anterior fue BANEADA.** El dueño creó **otra cuenta de Suga** y reconectó el conector.
   Hay que **configurar el proyecto nuevo** (ver §3) y luego:
   1. Cambiar la constante `BOT` de `web/index.html` (hoy `https://or81eiv6z8c6-production-x4lcttoj.us-central1.suga.run`, de la cuenta vieja) por el link nuevo `….suga.run`.
   2. Quitar la pausa (las dos partes de arriba) y subir.
   3. Vincular otra vez el número (el código de 8 dígitos sale en los logs de Suga).
 - **Número del bot actual: +57 316 972 8262** (`NUMERO=573169728262`). WhatsApp ya desconectó/baneó: +52 294 199 2629, +1 207 464 5686, +58 424 511 6313, (+51 902 466 542 se usó poco). Tener siempre un número de respaldo.
-- **Canal actual: `0029Vb9OnoLEawdpOQcQw637`** (`CANAL_INVITACION` en `lib/web.js`; también el menú, ping y los href de la página). Ya cerraron/banearon 4 canales (el último por mandar demasiado rápido: WhatsApp aceptaba ~15 stickers/min con error 429).
+- **Canal actual: `0029VbEKSqQG3R3pJQIPRx01`** (`CANAL_INVITACION` en `lib/web.js`; también menú, ping y los href de la página). Ya cerraron/banearon 5 canales. Hubo una prueba con 2 canales (reparto 1,2,1,2 y ruleta): cada canal acepta ~16 stickers/min, así que 2 daban ~32/min; se quitó por el baneo y ahora hay un solo canal (el bot sabe manejar varios: `CODIGOS_CANALES`).
 - **Pendiente: mudarse a un servidor con más internet** (ver §6). Oracle rechazó 2 tarjetas; se registró en **IBM LinuxONE Community Cloud** (esperando aprobación por correo, 1 día hábil).
 
 ## 1. Cómo trabajar con el dueño (muy importante)

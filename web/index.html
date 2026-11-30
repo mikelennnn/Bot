@@ -113,31 +113,6 @@
   .listo b { color: var(--verde); font-size: 1.02rem; }
   .listo p { margin: 8px 0 0; font-size: .92rem; line-height: 1.45; color: var(--texto); }
   .listo p b { color: var(--texto); font-size: inherit; }
-  /* ---------- Ruleta de canales ---------- */
-  .ruleta { display: none; justify-content: center; margin: 14px 0 4px; }
-  .rl-caja { position: relative; width: 224px; height: 244px; display: flex; justify-content: center; }
-  .rl-caja::before { content: ''; position: absolute; left: 50%; top: 58%; width: 250px; height: 250px; transform: translate(-50%, -50%);
-    background: radial-gradient(circle, rgba(224, 36, 58, .34) 0%, rgba(224, 36, 58, .12) 45%, transparent 70%); filter: blur(6px); pointer-events: none; }
-  .rl-puntero { position: absolute; top: 0; left: 50%; width: 30px; height: 38px; transform: translateX(-50%); z-index: 3;
-    filter: drop-shadow(0 0 7px rgba(255, 201, 77, .9)); transform-origin: 50% 8%; }
-  .rl-puntero.rebota { animation: rl-rebote .45s ease-out; }
-  @keyframes rl-rebote { 0% { transform: translateX(-50%) rotate(0); } 25% { transform: translateX(-50%) rotate(-18deg); } 55% { transform: translateX(-50%) rotate(9deg); } 100% { transform: translateX(-50%) rotate(0); } }
-  .rl-rueda { position: absolute; top: 26px; left: 12px; width: 200px; height: 200px; border-radius: 50%; will-change: transform;
-    box-shadow: 0 0 0 4px #2a1115, 0 0 0 6px #ffc94d, 0 0 26px rgba(224, 36, 58, .55), inset 0 0 22px rgba(0, 0, 0, .65); }
-  .rl-rueda svg { width: 100%; height: 100%; display: block; border-radius: 50%; }
-  .rl-rueda .sector { transition: filter .3s, opacity .3s; }
-  .rl-rueda.fin .sector:not(.gana) { opacity: .45; }
-  .rl-rueda.fin .sector.gana { filter: brightness(1.35) drop-shadow(0 0 8px rgba(255, 201, 77, .9)); }
-  .rl-luces { position: absolute; top: 26px; left: 12px; width: 200px; height: 200px; pointer-events: none; z-index: 2; }
-  .rl-luces i { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #ffc94d; box-shadow: 0 0 6px #ffc94d; animation: rl-parpadeo .5s infinite alternate; }
-  .rl-luces i:nth-child(odd) { animation-delay: .25s; }
-  .ruleta.quieta .rl-luces i { animation: none; opacity: 1; }
-  @keyframes rl-parpadeo { from { opacity: .25; } to { opacity: 1; } }
-  .rl-centro { position: absolute; top: 106px; left: 92px; width: 40px; height: 40px; border-radius: 50%; z-index: 3; display: grid; place-items: center;
-    background: radial-gradient(circle at 35% 30%, #4a1a20, #14080a); box-shadow: 0 0 0 3px #ffc94d, 0 0 12px rgba(0, 0, 0, .8); font-size: 18px; }
-  @keyframes rl-aparece { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .rl-aparece { animation: rl-aparece .4s ease-out both; }
-  @media (prefers-reduced-motion: reduce) { .rl-luces i { animation: none; } .rl-puntero.rebota { animation: none; } }
   .listo a.boton { display: block; margin-top: 12px; padding: 13px; border-radius: 12px; text-decoration: none; font-weight: 700; background: #1fa855; color: #fff; }
   .canal { display: block; margin: -8px 0 18px; padding: 13px; border-radius: 14px; text-align: center; text-decoration: none;
     font-weight: 700; background: #1fa855; color: #fff; box-shadow: 0 6px 24px rgba(31, 168, 85, .25); }
@@ -236,7 +211,7 @@
 <main>
   <h1><span>♦️</span> Erza-Bot-MD <span>♦️</span></h1>
   <p class="sub">Stickers con sonido desde un video</p>
-  <a class="canal" id="canalArriba" href="https://whatsapp.com/channel/0029Vb9OnoLEawdpOQcQw637" target="_blank" rel="noopener">📢 Únete al canal: ahí llegan los stickers</a>
+  <a class="canal" id="canalArriba" href="https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01" target="_blank" rel="noopener">📢 Únete al canal: ahí llegan los stickers</a>
   <p class="prohibido">🚫 <b>Prohibido porno o gore</b></p>
   <p class="contador" id="contador">🔥 Hoy se hicieron <b id="contadorN">0</b> stickers</p>
   <button type="button" class="instalar" id="instalar">📲 Instalar como app</button>
@@ -246,7 +221,7 @@
     <span class="luna" aria-hidden="true">🌙</span>
     <b>Página cerrada porque es de noche</b>
     <p>Volvemos más tarde para hacer stickers. Mientras tanto, <b>únete al canal</b> y mira los que ya se mandaron.</p>
-    <a class="canal" id="canalPausa" href="https://whatsapp.com/channel/0029Vb9OnoLEawdpOQcQw637" target="_blank" rel="noopener">📢 Únete al canal mientras tanto</a>
+    <a class="canal" id="canalPausa" href="https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01" target="_blank" rel="noopener">📢 Únete al canal mientras tanto</a>
   </div>
   <div class="tarjeta">
     <div class="destino"><span class="punto" id="punto"></span><span id="destino">Conectando con el bot…</span><span class="fila" id="fila"></span></div>
@@ -280,9 +255,8 @@
     <div class="estado" id="estado"></div>
     <div class="listo" id="listo">
       <b id="listoTit">✅ ¡Listo! Tu sticker se mandará en un momento</b>
-      <div class="ruleta" id="ruleta"></div>
       <p id="listoTxt">Puede tardar entre <b>1 y 5 minutos</b>. Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.</p>
-      <a class="boton" id="canalListo" href="https://whatsapp.com/channel/0029Vb9OnoLEawdpOQcQw637" target="_blank" rel="noopener">📢 Unirme al canal</a>
+      <a class="boton" id="canalListo" href="https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01" target="_blank" rel="noopener">📢 Unirme al canal</a>
     </div>
   </div>
 
@@ -431,7 +405,6 @@
   })()
 
   let pendiente = null // sticker de esta persona que sigue en la fila
-  let canalAsignado = null // canal al que le tocó el último sticker: { indice, total, nombre, link }
 
   // ---------- Estado del bot ----------
   async function info() {
@@ -442,8 +415,7 @@
       maxSegundos = d.maxSegundos || 20
       if (d.canal) {
         // El link del canal lo da el bot: si cambia de canal, la página se actualiza sola
-        $('canalArriba').href = $('canalPausa').href = d.canal
-        if (!canalAsignado) $('canalListo').href = d.canal // si ya te tocó un canal, el botón de abajo se queda con ese
+        $('canalArriba').href = $('canalListo').href = $('canalPausa').href = d.canal
       }
       $('punto').classList.toggle('ok', conectado)
       $('destino').innerHTML = conectado ? 'Se enviará a <b></b>' : 'El bot no está conectado ahora mismo'
@@ -871,103 +843,20 @@
       : 'Llega en <b>menos de 1 minuto</b>.'
   }
 
-  // ---------- Mini ruleta: muestra a cuál canal le tocó el sticker ----------
-  // El bot reparte de uno en uno (1, 2, 1, 2…); la ruleta solo lo muestra. Si hay un solo canal, no sale.
-  const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
-  // Dibuja la rueda: un sector por canal, con el estilo de la página (rojo, dorado y brillo neón)
-  function dibujarRueda(total) {
-    const R = 100, C = 100
-    const seg = 360 / total
-    const punto = (grados, r) => [C + r * Math.cos(((grados - 90) * Math.PI) / 180), C + r * Math.sin(((grados - 90) * Math.PI) / 180)]
-    let sectores = ''
-    for (let i = 0; i < total; i++) {
-      const [x0, y0] = punto(i * seg, R)
-      const [x1, y1] = punto((i + 1) * seg, R)
-      const grande = seg > 180 ? 1 : 0
-      sectores += `<path class="sector" data-i="${i}" d="M${C} ${C} L${x0} ${y0} A${R} ${R} 0 ${grande} 1 ${x1} ${y1} Z" fill="url(#rl${i % 2})" stroke="#1a0a0d" stroke-width="2.5"/>`
-      sectores += `<g transform="rotate(${i * seg + seg / 2} ${C} ${C})"><text x="${C}" y="${C - 62}" text-anchor="middle" fill="#ffd9de" font-size="11" font-weight="700" letter-spacing="2" font-family="system-ui,sans-serif">CANAL</text><text x="${C}" y="${C - 28}" text-anchor="middle" fill="#fff" font-size="40" font-weight="800" font-family="system-ui,sans-serif" style="paint-order:stroke;stroke:#00000066;stroke-width:3px">${i + 1}</text></g>`
-    }
-    return `<svg viewBox="0 0 200 200" aria-hidden="true"><defs>
-      <radialGradient id="rl0" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#8a1a2b"/><stop offset="1" stop-color="#e0243a"/></radialGradient>
-      <radialGradient id="rl1" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#2a0e13"/><stop offset="1" stop-color="#6b1522"/></radialGradient>
-    </defs>${sectores}</svg>`
-  }
-
-  // Mini ruleta: gira y frena en el canal que le tocó. El bot ya lo decidió (reparte 1, 2, 1, 2…); esto solo lo muestra.
-  async function mostrarRuleta(canal) {
-    canalAsignado = canal
-    if (!canal || canal.total < 2) return false
-    const ruleta = $('ruleta')
-    const total = canal.total
-    const seg = 360 / total
-    // Luces alrededor de la rueda
-    let luces = ''
-    for (let k = 0; k < 20; k++) {
-      const a = (k / 20) * 2 * Math.PI
-      luces += `<i style="left:${100 + 105 * Math.sin(a)}px;top:${100 - 105 * Math.cos(a)}px"></i>`
-    }
-    ruleta.classList.remove('quieta')
-    ruleta.innerHTML = `<div class="rl-caja">
-      <svg class="rl-puntero" id="rlPuntero" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 36 L3 10 Q15 -4 27 10 Z" fill="#ffc94d" stroke="#7a5a10" stroke-width="1.5"/><circle cx="15" cy="12" r="4" fill="#7a1624"/></svg>
-      <div class="rl-rueda" id="rlRueda">${dibujarRueda(total)}</div>
-      <div class="rl-luces">${luces}</div>
-      <div class="rl-centro">♦️</div>
-    </div>`
-    ruleta.style.display = 'flex'
-    $('listo').style.display = 'block'
-    $('listoTit').textContent = '🎰 Eligiendo tu canal…'
-    $('listoTxt').textContent = ''
-    $('canalListo').style.display = 'none'
-    const rueda = $('rlRueda')
-    // El sector del canal elegido tiene que quedar justo debajo del puntero (arriba)
-    const centro = canal.indice * seg + seg / 2
-    const desvio = (Math.random() - 0.5) * seg * 0.24 // cae un poco corrido, como una ruleta de verdad
-    const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const vueltas = 5
-    const destino = vueltas * 360 - centro + desvio
-    const dur = reducido ? 0 : 3600
-    rueda.style.transition = dur ? `transform ${dur}ms cubic-bezier(.08,.72,.12,1)` : 'none'
-    requestAnimationFrame(() => requestAnimationFrame(() => { rueda.style.transform = `rotate(${destino}deg)` }))
-    // El puntero da golpecitos mientras pasa cada sector
-    const puntero = $('rlPuntero')
-    let ultimo = -1
-    const t0 = Date.now()
-    while (Date.now() - t0 < dur) {
-      const m = new DOMMatrix(getComputedStyle(rueda).transform)
-      const ang = ((Math.atan2(m.b, m.a) * 180) / Math.PI + 360) % 360
-      const sector = Math.floor((((360 - ang) % 360) / seg) % total)
-      if (sector !== ultimo) {
-        ultimo = sector
-        puntero.classList.remove('rebota')
-        void puntero.getBoundingClientRect()
-        puntero.classList.add('rebota')
-      }
-      await esperar(60)
-    }
-    // Termina: se enciende el canal ganador
-    ruleta.classList.add('quieta')
-    rueda.classList.add('fin')
-    rueda.querySelector(`.sector[data-i="${canal.indice}"]`)?.classList.add('gana')
-    try { navigator.vibrate?.([30, 40, 30]) } catch (e) {}
-    $('listoTit').classList.add('rl-aparece')
-    await esperar(450)
-    return true
-  }
-
   // ---------- Aviso cuando el sticker ya se publicó ----------
   // Mientras la página siga abierta (aunque esté en segundo plano) pregunta al bot cada 5 s
   async function avisar(titulo, cuerpo) {
     if (!('Notification' in window) || Notification.permission !== 'granted') return
     try {
       const reg = await navigator.serviceWorker?.getRegistration()
-      const datos = { body: cuerpo, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: (canalAsignado && canalAsignado.link) || $('canalArriba').href } }
+      const datos = { body: cuerpo, icon: '/icon-192.png', badge: '/icon-192.png', data: { url: $('canalArriba').href } }
       if (reg) await reg.showNotification(titulo, datos)
       else new Notification(titulo, datos)
     } catch (e) {}
   }
   // Pregunta al bot cada 10 s si ya se publicó. Si el sticker se pierde (el bot lo borró o falló), lo vuelve a mandar solo,
   // porque la página todavía lo tiene: así nunca se queda en "listo" sin llegar.
-  async function seguirEnvio(id, canal = null, datos = null) {
+  async function seguirEnvio(id, datos = null) {
     if (!id) return
     const limite = Date.now() + 45 * 60 * 1000
     let reenvios = 0
@@ -981,7 +870,7 @@
         else d = await r.json()
       } catch (e) { continue }
       if (!perdido && d.estado === 'listo') {
-        const yaTit = VIP ? '🎉 ¡Tu sticker ya llegó al ' + NUM_VIP + '!' : canal ? '🎉 ¡Tu sticker ya está en el Canal ' + (canal.indice + 1) + '!' : '🎉 ¡Tu sticker ya está en el canal!'
+        const yaTit = VIP ? '🎉 ¡Tu sticker ya llegó al ' + NUM_VIP + '!' : '🎉 ¡Tu sticker ya está en el canal!'
         $('listoTit').textContent = yaTit
         $('listoTxt').textContent = VIP ? 'Ya está en ese chat de WhatsApp.' : 'Ábrelo, déjalo presionado y añádelo a Favoritos.'
         avisar(yaTit, VIP ? 'Ya está en ese chat de WhatsApp.' : 'Toca aquí para abrir el canal y guardarlo en Favoritos.')
@@ -994,10 +883,8 @@
           try {
             const nuevo = await mandar(datos)
             id = nuevo.id
-            canal = nuevo.canal || canal
-            if (canal && canal.total > 1) $('canalListo').href = canal.link
-            $('listoTit').textContent = canal && canal.total > 1 ? '✅ Tu sticker va al Canal ' + (canal.indice + 1) : '✅ Tu sticker sigue en camino'
-            $('listoTxt').innerHTML = (canal ? textoEspera(canal) : '') + ' Si dejas esta página abierta, te avisamos cuando se publique.'
+            $('listoTit').textContent = '✅ Tu sticker sigue en camino'
+            $('listoTxt').innerHTML = (nuevo.canal ? textoEspera(nuevo.canal) : '') + ' Si dejas esta página abierta, te avisamos cuando se publique.'
           } catch (e) { /* se vuelve a intentar en la siguiente vuelta */ }
           continue
         }
@@ -1245,23 +1132,11 @@
       mostrarEstado('')
       $('listo').style.display = 'block'
       $('listo').scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-      const conRuleta = VIP ? false : await mostrarRuleta(canal)
-      canalAsignado = conRuleta ? canal : null
-      $('canalListo').style.display = ''
-      if (conRuleta) {
-        $('canalListo').href = canal.link
-        $('canalListo').textContent = '📢 Ir al Canal ' + (canal.indice + 1)
-        $('listoTit').textContent = '✅ ¡Listo! Tu sticker se mandará al Canal ' + (canal.indice + 1)
-        $('listoTxt').innerHTML = 'Toca el botón de abajo para ir a ese canal. ' + textoEspera(canal) + ' Si dejas esta página abierta, te avisamos cuando se publique.'
-      } else {
-        $('ruleta').style.display = 'none'
-        $('canalListo').textContent = '📢 Unirme al canal'
-        $('listoTit').textContent = VIP ? '⚡ ¡Listo! Tu sticker pasa primero que todos' : '✅ ¡Listo! Tu sticker se mandará en un momento'
-        $('listoTxt').innerHTML = VIP
-          ? 'Llegará al <b>' + NUM_VIP + '</b> en unos segundos. Si dejas esta página abierta, te avisamos cuando llegue.'
-          : (canal ? textoEspera(canal) : 'Puede tardar entre <b>1 y 5 minutos</b>.') + ' Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
-      }
-      seguirEnvio(id, conRuleta ? canal : null, resultado)
+      $('listoTit').textContent = VIP ? '⚡ ¡Listo! Tu sticker pasa primero que todos' : '✅ ¡Listo! Tu sticker se mandará en un momento'
+      $('listoTxt').innerHTML = VIP
+        ? 'Llegará al <b>' + NUM_VIP + '</b> en unos segundos. Si dejas esta página abierta, te avisamos cuando llegue.'
+        : (canal ? textoEspera(canal) : 'Puede tardar entre <b>1 y 5 minutos</b>.') + ' Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
+      seguirEnvio(id, resultado)
 
       // Ya está en el bot: aunque se salga, se manda igual
       archivo.value = ''

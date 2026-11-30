@@ -1,4 +1,4 @@
-const URL_CANAL = 'https://whatsapp.com/channel/0029Vb9OnoLEawdpOQcQw637'
+const URL_CANAL = 'https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01'
 const FOOTER = '© Mikelennn\n© ErzaBot'
 
 const dos = (n) => String(n).padStart(2, '0')
