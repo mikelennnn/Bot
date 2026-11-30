@@ -716,7 +716,7 @@
   // ---------- Subida directa a WhatsApp (el celular sube y el bot solo publica) ----------
   // Así el internet del bot ya no es el límite. Si algo falla se reintenta, y si la subida directa no se puede,
   // se usa el método de antes (por el bot). El sticker no se da por perdido hasta que de verdad se publique.
-  const PAQUETE_WEB = '♦️ Erza-Bot-MD ♦️\nhttps://stickers-con-sonido.vercel.app/\n'
+  const PAQUETE_WEB = '💜 Zazzu 💜\nhttps://soyzazzu.vercel.app/\n'
   const dormir = (ms) => new Promise((r) => setTimeout(r, ms))
   async function conReintentos(fn, { intentos = 6, base = 800 } = {}) {
     let ultimo
@@ -733,7 +733,7 @@
   }
   // Mismo EXIF que pone el bot (nombre del paquete y autor); aquí hay que ponerlo antes de subir
   function ponerDatosStickerWeb(webp, nombre, autor) {
-    const json = new TextEncoder().encode(JSON.stringify({ 'sticker-pack-id': 'erza-bot-md-stickers', 'sticker-pack-name': nombre, 'sticker-pack-publisher': autor, emojis: ['♦️'] }))
+    const json = new TextEncoder().encode(JSON.stringify({ 'sticker-pack-id': 'zazzu-stickers', 'sticker-pack-name': nombre, 'sticker-pack-publisher': autor, emojis: ['💜'] }))
     const cab = new Uint8Array([0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00])
     new DataView(cab.buffer).setUint32(14, json.length, true)
     const exif = new Uint8Array(cab.length + json.length)
@@ -792,7 +792,7 @@
     }, { intentos: 6 })
   }
   async function mandarDirecto({ sticker, audio, segundos }) {
-    const webp = ponerDatosStickerWeb(sticker, PAQUETE_WEB, 'mikelennn')
+    const webp = ponerDatosStickerWeb(sticker, PAQUETE_WEB, 'Mikelennn')
     mostrarEstado('Subiendo tu sticker…')
     const [st, au] = await Promise.all([
       subirAWhatsApp('/newsletter/newsletter-sticker', webp),
