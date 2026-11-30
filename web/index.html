@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Zazzu</title>
-<meta name="description" content="Zazzu: herramientas divertidas para tu celular. Haz stickers con sonido para WhatsApp desde un video.">
+<meta name="description" content="Zazzu: herramientas simples para tu celular. Haz stickers con sonido para WhatsApp desde un video.">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#12062a">
 <link rel="icon" href="/icon-192.png">
@@ -14,55 +14,94 @@
 <script defer src="/_vercel/insights/script.js"></script>
 <style>
   :root {
-    --fondo: #12062a; --tarjeta: #1e0e3d; --borde: #3d2475; --rojo: #8f2cff; --rojo-claro: #ff4fc3;
-    --texto: #f8f1ff; --gris: #b9a8dc; --amarillo: #ffd23f;
+    --fondo: #0f0624; --tarjeta: rgba(255, 255, 255, .045); --borde: rgba(255, 255, 255, .10);
+    --morado: #8f2cff; --rosa: #ff4fc3; --texto: #f6f1ff; --gris: #a99dc4;
   }
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
-    margin: 0; min-height: 100vh; display: flex; justify-content: center; padding: 28px 16px;
-    background: radial-gradient(circle at 50% -15%, #4f1ba3 0%, var(--fondo) 62%); background-attachment: fixed;
-    color: var(--texto); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--texto);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
+    background: radial-gradient(900px 480px at 50% -10%, rgba(143, 44, 255, .35), transparent 70%), var(--fondo);
+    background-attachment: fixed;
   }
-  main { width: 100%; max-width: 440px; }
-  .marca { margin: 0; text-align: center; }
-  .marca img { width: min(280px, 74%); height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 10px 28px rgba(143, 44, 255, .45)); animation: flota 5s ease-in-out infinite; }
-  @keyframes flota { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
-  .sub { text-align: center; color: var(--gris); font-weight: 600; margin: 8px 0 26px; }
-  .herramienta {
-    display: flex; align-items: center; gap: 14px; padding: 18px; border-radius: 18px; text-decoration: none; color: var(--texto);
-    background: linear-gradient(135deg, #2c1466, #3a1a80); border: 1px solid var(--rojo-claro);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, .45), 0 0 30px rgba(255, 79, 195, .15); transition: transform .15s, box-shadow .15s;
+  .ancho { width: 100%; max-width: 920px; margin: 0 auto; padding: 0 20px; }
+  header { padding: 18px 0; }
+  .barra { display: flex; align-items: center; gap: 10px; }
+  .barra img { width: 40px; height: 40px; border-radius: 10px; display: block; }
+  .barra span { font-size: 1.25rem; font-weight: 800; letter-spacing: -.01em; }
+  .hero { padding: 56px 0 34px; }
+  .hero h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.08; letter-spacing: -.03em; font-weight: 800; max-width: 640px; }
+  .hero h1 em { font-style: normal; background: linear-gradient(90deg, #b36bff, var(--rosa)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { margin: 16px 0 0; max-width: 520px; color: var(--gris); font-size: 1.05rem; line-height: 1.55; }
+  .titulo-seccion { margin: 18px 0 14px; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
+  .rejilla { display: grid; gap: 14px; grid-template-columns: 1fr; padding-bottom: 56px; }
+  @media (min-width: 700px) { .rejilla { grid-template-columns: 1fr 1fr; } }
+  .tarjeta {
+    display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 18px; text-decoration: none; color: inherit;
+    background: var(--tarjeta); border: 1px solid var(--borde); transition: border-color .2s, background .2s, transform .2s;
   }
-  .herramienta:hover { transform: translateY(-2px); box-shadow: 0 14px 44px rgba(0, 0, 0, .5), 0 0 40px rgba(255, 79, 195, .3); }
-  .herramienta .icono { flex: none; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 1.9rem;
-    background: linear-gradient(135deg, #8f2cff, #ff4fc3); }
-  .herramienta b { display: block; font-size: 1.15rem; }
-  .herramienta small { display: block; margin-top: 3px; color: var(--gris); line-height: 1.35; font-size: .88rem; }
-  .herramienta .flecha { margin-left: auto; font-size: 1.5rem; color: var(--rojo-claro); }
-  .pronto { margin-top: 14px; padding: 18px; border-radius: 18px; text-align: center; color: var(--gris); font-weight: 600;
-    border: 2px dashed var(--borde); }
-  .pronto span { color: var(--amarillo); }
-  .canal { display: block; margin-top: 22px; padding: 13px; border-radius: 14px; text-align: center; text-decoration: none;
-    font-weight: 700; background: #1fa855; color: #fff; box-shadow: 0 6px 24px rgba(31, 168, 85, .25); }
-  footer { text-align: center; color: var(--gris); font-size: .8rem; margin-top: 26px; }
+  a.tarjeta:hover { border-color: rgba(255, 79, 195, .6); background: rgba(255, 255, 255, .07); transform: translateY(-2px); }
+  a.tarjeta:focus-visible { outline: 2px solid var(--rosa); outline-offset: 3px; }
+  .icono { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, var(--morado), var(--rosa)); }
+  .icono svg { width: 24px; height: 24px; }
+  .tarjeta h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.01em; }
+  .tarjeta p { margin: 6px 0 0; color: var(--gris); font-size: .94rem; line-height: 1.5; }
+  .ir { margin-top: auto; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .92rem; color: #e9d7ff; }
+  .ir svg { width: 16px; height: 16px; transition: transform .2s; }
+  a.tarjeta:hover .ir svg { transform: translateX(3px); }
+  .pronto { border-style: dashed; background: transparent; justify-content: center; }
+  .pronto .icono { background: rgba(255, 255, 255, .07); color: var(--gris); }
+  .pronto h2 { color: var(--gris); }
+  .pronto p { color: #7f7399; }
+  footer { margin-top: auto; padding: 22px 0 28px; border-top: 1px solid var(--borde); color: var(--gris); font-size: .85rem; }
+  footer .ancho { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
-<main>
-  <h1 class="marca"><img src="/logo.png" alt="Zazzu" width="280" height="269"></h1>
-  <p class="sub">Herramientas divertidas para tu celular</p>
+<header>
+  <div class="ancho barra">
+    <img src="/icon-192.png" alt="" width="40" height="40">
+    <span>Zazzu</span>
+  </div>
+</header>
 
-  <a class="herramienta" href="/zazzu-stickers-con-sonido">
-    <span class="icono" aria-hidden="true">🔊</span>
-    <span><b>Stickers con sonido</b><small>Convierte un video en sticker con sonido y mándalo al canal. Gratis.</small></span>
-    <span class="flecha" aria-hidden="true">›</span>
-  </a>
+<main class="ancho">
+  <section class="hero">
+    <h1>Herramientas simples para tu <em>celular</em>.</h1>
+    <p>Todo se hace en tu teléfono, sin registrarte y gratis.</p>
+  </section>
 
-  <div class="pronto"><span>✨</span> Pronto más herramientas</div>
+  <h2 class="titulo-seccion">Herramientas</h2>
+  <div class="rejilla">
+    <a class="tarjeta" href="/stickers-con-sonido">
+      <span class="icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      </span>
+      <div>
+        <h2>Stickers con sonido</h2>
+        <p>Convierte un video en un sticker con sonido para WhatsApp.</p>
+      </div>
+      <span class="ir">Abrir
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+      </span>
+    </a>
 
-  <a class="canal" id="canal" href="https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01" target="_blank" rel="noopener">📢 Únete al canal</a>
-
-  <footer>© Mikelennn · © Zazzu</footer>
+    <div class="tarjeta pronto">
+      <span class="icono" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </span>
+      <div>
+        <h2>Pronto más herramientas</h2>
+        <p>Estamos preparando nuevas herramientas.</p>
+      </div>
+    </div>
+  </div>
 </main>
+
+<footer>
+  <div class="ancho"><span>© Zazzu</span><span>Hecho por Mikelennn</span></div>
+</footer>
 </body>
 </html>

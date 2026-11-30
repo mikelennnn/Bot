@@ -180,9 +180,7 @@
   /* ---------- Logo y encabezado ---------- */
   .inicio { display: inline-block; color: var(--gris); text-decoration: none; font-size: .9rem; font-weight: 600; margin: 0 0 6px; }
   .inicio:hover { color: var(--rojo-claro); }
-  .marca { text-align: center; margin: 0 0 4px; }
-  .marca img { width: min(250px, 68%); height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 10px 28px rgba(143, 44, 255, .45)); animation: flota 5s ease-in-out infinite; }
-  @keyframes flota { 0%, 100% { transform: translateY(0) rotate(-1deg); } 50% { transform: translateY(-6px) rotate(1deg); } }
+  .titulo { margin: 0; text-align: center; font-size: 1.8rem; font-weight: 800; letter-spacing: .01em; }
   .sub { font-weight: 600; }
   .tarjeta { border-color: #5a34a8; box-shadow: 0 10px 40px rgba(0, 0, 0, .45), 0 0 0 1px rgba(255, 79, 195, .08); }
   button { background: linear-gradient(135deg, #8f2cff, #c132e8); }
@@ -206,8 +204,8 @@
 <body>
 <main>
   <a class="inicio" href="/">‹ Inicio</a>
-  <h1 class="marca"><img src="/logo.png" alt="Zazzu" width="250" height="240"></h1>
-  <p class="sub">Stickers con sonido desde un video</p>
+  <h1 class="titulo">Stickers con sonido</h1>
+  <p class="sub">Hazlo desde un video, gratis</p>
   <a class="canal" id="canalArriba" href="https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01" target="_blank" rel="noopener">📢 Únete al canal: ahí llegan los stickers</a>
   <p class="prohibido">🚫 <b>Prohibido porno o gore</b></p>
   <p class="contador" id="contador">🔥 Hoy se hicieron <b id="contadorN">0</b> stickers</p>
@@ -324,7 +322,6 @@
 
 <div class="modal" id="cerrado" role="dialog" aria-modal="true" aria-label="Fuera de servicio">
   <div class="caja">
-    <img src="/logo.png" alt="Zazzu" width="170" height="164">
     <b>Fuera de servicio</b>
     <p>Por ahora no estamos recibiendo stickers. <b>Únete al canal</b> para no perderte nada y enterarte cuando abramos.</p>
     <a class="canal" id="canalPausa" href="https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01" target="_blank" rel="noopener">📢 Únete al canal</a>
