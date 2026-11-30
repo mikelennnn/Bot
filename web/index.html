@@ -127,6 +127,8 @@
   .pausa p { margin: 10px 0 0; color: var(--gris); line-height: 1.45; }
   body.pausado .pausa { display: block; }
   body.pausado .tarjeta, body.pausado .prohibido, body.pausado .nota { display: none; }
+  /* Cerrado: solo se ve el aviso y el botón de unirse al canal */
+  body.pausado .contador, body.pausado .instalar, body.pausado .ios, body.pausado section.info, body.pausado footer { display: none !important; }
   .nota { color: var(--gris); font-size: .82rem; text-align: center; margin-top: 16px; line-height: 1.5; }
   /* ---------- Información: cómo funciona, preguntas, privacidad, contacto ---------- */
   .info { margin-top: 22px; display: grid; gap: 10px; }
@@ -207,7 +209,7 @@
   @keyframes luna-flota { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 </style>
 </head>
-<body>
+<body class="pausado noche">
 <main>
   <h1><span>♦️</span> Erza-Bot-MD <span>♦️</span></h1>
   <p class="sub">Stickers con sonido desde un video</p>
@@ -219,9 +221,9 @@
 
   <div class="pausa">
     <span class="luna" aria-hidden="true">🌙</span>
-    <b>Página cerrada porque es de noche</b>
-    <p>Volvemos más tarde para hacer stickers. Mientras tanto, <b>únete al canal</b> y mira los que ya se mandaron.</p>
-    <a class="canal" id="canalPausa" href="https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01" target="_blank" rel="noopener">📢 Únete al canal mientras tanto</a>
+    <b>Fuera de servicio</b>
+    <p>Abrimos <b>mañana temprano</b>. Mientras tanto, únete al canal para no perderte los stickers.</p>
+    <a class="canal" id="canalPausa" href="https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01" target="_blank" rel="noopener">📢 Únete al canal</a>
   </div>
   <div class="tarjeta">
     <div class="destino"><span class="punto" id="punto"></span><span id="destino">Conectando con el bot…</span><span class="fila" id="fila"></span></div>
