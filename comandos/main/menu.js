@@ -1,6 +1,6 @@
 import { prepareWAMessageMedia, generateWAMessageFromContent } from '@itsliaaa/baileys'
 
-const URL_CANAL = 'https://whatsapp.com/channel/0029VbEKSqQG3R3pJQIPRx01'
+const URL_CANAL = 'https://whatsapp.com/channel/0029Vb9MyVDB4hdIr38qm61Y'
 const IMAGEN = 'https://i.imgur.com/dQg1FJH.jpeg'
 const FOOTER = '© Mikelennn\n© ErzaBot'
 
