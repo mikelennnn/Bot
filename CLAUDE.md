@@ -2,124 +2,118 @@
 
 > Este archivo es la memoria de Claude para este repo. Léelo completo antes de hacer cualquier cosa.
 > El dueño habla **español** (México). Responde siempre en español, claro y sin tecnicismos innecesarios.
-> Última actualización: 28–29 nov 2026.
+> Última actualización: 29–30 nov 2026.
 
 ## 0. ESTADO ACTUAL (lo primero que hay que saber)
 
-- **La página está ABIERTA y funcionando** (`PAUSADO = false`, sin clase `pausado`). Los stickers se mandan por **subida directa desde el celular** (el bot solo publica; fila por canal guardada en disco, 16/min por canal, reintentos y reenvío automático) con respaldo por el bot.
-- **La cuenta de Suga anterior fue BANEADA.** El dueño creó **otra cuenta de Suga** y reconectó el conector.
-  Hay que **configurar el proyecto nuevo** (ver §3) y luego:
-  1. Cambiar la constante `BOT` de `web/index.html` (hoy `https://or81eiv6z8c6-production-x4lcttoj.us-central1.suga.run`, de la cuenta vieja) por el link nuevo `….suga.run`.
-  2. Quitar la pausa (las dos partes de arriba) y subir.
-  3. Vincular otra vez el número (el código de 8 dígitos sale en los logs de Suga).
-- **Número del bot actual: +57 316 972 8262** (`NUMERO=573169728262`). WhatsApp ya desconectó/baneó: +52 294 199 2629, +1 207 464 5686, +58 424 511 6313, (+51 902 466 542 se usó poco). Tener siempre un número de respaldo.
-- **Canal actual: `0029VbEKSqQG3R3pJQIPRx01`** (`CANAL_INVITACION` en `lib/web.js`; también menú, ping y los href de la página). Ya cerraron/banearon 5 canales. Hubo una prueba con 2 canales (reparto 1,2,1,2 y ruleta): cada canal acepta ~16 stickers/min, así que 2 daban ~32/min; se quitó por el baneo y ahora hay un solo canal (el bot sabe manejar varios: `CODIGOS_CANALES`).
-- **Pendiente: mudarse a un servidor con más internet** (ver §6). Oracle rechazó 2 tarjetas; se registró en **IBM LinuxONE Community Cloud** (esperando aprobación por correo, 1 día hábil).
+- **La página y el bot están CERRADOS temporalmente (pausa nocturna del 29 nov).** Hay que **abrirlos MAÑANA TEMPRANO (30 nov)**.
+  Para abrir, ver **§0.1 "Cómo quitar la pausa"** (dos cambios + un solo push).
+- La página cerrada muestra: "Fuera de servicio — Abrimos mañana temprano" y solo el botón verde de unirse al canal.
+  Los stickers que ya estaban en la fila siguen saliendo al canal (la fila de cada canal se guarda en disco).
+- **Número del bot: +57 316 972 8262** (`NUMERO=573169728262`, sesión en `/data/sesion_erzabot_co`). WhatsApp ya desconectó/baneó antes: +52 294 199 2629, +1 207 464 5686, +58 424 511 6313, (+51 902 466 542 se usó poco). El +1 (779) 303-8227 es el del VIP (y se probó como segundo bot; ya no se usa así). Tener siempre un número de respaldo.
+- **Canal actual: `0029VbEKSqQG3R3pJQIPRx01`** (`CANAL_INVITACION` en `lib/web.js`; también menú, ping y los 3 href de la página). Ya cerraron/banearon **5 canales** (copyright de audios de TikTok y, probablemente, mandar demasiado rápido). **El número del bot debe ser ADMINISTRADOR del canal** (el log dice "el bot es: ?", es normal; el aviso "NO es administrador" es falso).
+- **Suga (cuenta `mikelbarrientos16@gmail.com`, org `erzablt`)**: proyecto `Bot-meaningful-cuckoo`. Ids: org `KLfkYpLq1eSISaz6rWJ6pp5X2XkPB84s`, proyecto `8230b951-95aa-4797-a4eb-126a48afea6e`, entorno `production` `f735626c-22df-4455-abb4-6e3f547be7f0`, contenedor `bot` `jkwpsw8seppd`, volumen `data` `dm52jtvnk18b` (1 GB en `/data`).
+  URL pública del bot: `https://jkwpsw8seppd-production-8cq97vw7.us-central1.suga.run` (constante `BOT` en `web/index.html`). Variables: `NUMERO`, `SESION_DIR`. **Sin `VIP_CLAVE`** → la página VIP está apagada.
+  Memoria: se puso **256 MiB (máximo del plan gratis) solo en el borrador**; confirmar que el dueño dio **Deploy** (`get_environment` → `lastDeployment`). CPU 0.1.
+- **Vercel**: el dueño **cambió de cuenta** y creó el proyecto con el mismo nombre; el dominio **https://stickers-con-sonido.vercel.app** sigue igual (es el que está en TikTok y dentro de stickers ya enviados). Root Directory = `web`. Ojo con el **tope de 100 despliegues por día del plan gratis** (ver §1).
+- **Nombre y futuro de la página:** el dueño quiere **quitar "Erza"** (ya no será "un bot") y llamarla con un nombre profesional con personalidad. Plan: **comprar dominio propio + Vercel Pro** y monetizar. Ideas dadas: Axo, Zas, Chambea, Chiripa, Garabato, Trucazo, Chispa, Kitly, Toolio… (sin elegir). Hosting alternativo que permite monetizar gratis: Cloudflare Pages. Pendiente: nombre, dominio, y **ampliar la página con más herramientas** (ver §8).
+- **Pendiente: mudarse a un servidor con más internet** (§6) ya no es urgente porque la subida directa quitó el cuello de botella.
+
+### 0.1 Cómo quitar la pausa (MAÑANA TEMPRANO)
+
+Son **dos cambios** y **un solo push a `main`** (el push reinicia el bot; la fila guardada en disco se conserva):
+1. **`web/index.html`**: en la etiqueta `<body class="pausado noche">` quita las clases → `<body>`.
+   (Si quieres, también borra el bloque `<div class="pausa">…</div>` o déjalo: sin la clase `pausado` queda oculto.)
+2. **`lib/web.js`** (línea ~29): `const PAUSADO = true` → `const PAUSADO = false`.
+3. Commit y `git push origin main` (Vercel y Suga construyen solos; no hace falta Deploy en Suga).
+4. **Comprobar** (1–2 min después):
+   - `https://<BOT>/api/info` debe decir `"conectado":true`.
+   - Logs de Suga: `✅ Bot conectado` y `canal 1 de stickers listo`. Si pide código de vinculación (`Tu código de vinculación: XXXXXXXX`), el dueño lo escribe en el celular (WhatsApp → Dispositivos vinculados → Vincular con número).
+   - Abrir la página en el celular (cerrar la pestaña y volver a abrir; el navegador a veces guarda la vieja) y mandar un sticker de prueba.
+5. Si el canal fue cerrado otra vez: el dueño crea uno nuevo con el número del bot como **administrador**, me pasa el link y se cambia el código en los 4 lugares (§4).
 
 ## 1. Cómo trabajar con el dueño (muy importante)
 
 - **Quiere los cambios en `main` y subidos ya** ("súbelo ya"). Suga construye solo al hacer push a `main`; Vercel también.
-- **Cada push a `main` REINICIA el bot en Suga** (aunque solo cambie la página) y **se pierde la fila** de stickers.
-  Si hay mucha fila, avisa y pregunta si sube ya o espera. Junta cambios en un solo push.
-- **No hagas cambios que no pidió.** Se molesta ("nunca te dije que lo hagas"). Ej.: le hice un comando `#bloquear` sin que lo pidiera y lo hizo quitar.
-  Ofrece opciones, recomienda una, y espera.
+- **Cada push a `main` REINICIA el bot en Suga** (aunque solo cambie la página). La fila de los stickers de **subida directa se guarda en disco y se recupera**; la fila del método viejo (`/api/sticker`) y la de la página VIP sí se pierden. Junta cambios en un solo push.
+- **Vercel gratis: máx. 100 despliegues por día.** Cada push a `main` despliega; **también cada push a una rama** (previews). Hoy se llegó al tope (además había 3 proyectos de Vercel conectados al mismo repo). **No subas a la rama `claude/conector-suga-conexion-fedxjg`** salvo que un hook lo pida, y junta cambios. Los hooks del entorno piden "commit y push" de lo pendiente.
+- **No hagas cambios que no pidió.** Se molesta ("nunca te dije que lo hagas"). Ej.: un comando `#bloquear` sin pedirlo. Ofrece opciones, recomienda una, y espera. Si hay duda entre opciones (ej. qué umbral bajar), pregunta.
 - Cuando dice "dime por qué pasa antes de cambiarlo", explica primero y espera.
 - Muchas veces prueba algo y luego pide **revertir** ("déjalo como estaba"): hazlo sin discutir.
-- Se equivoca de número de opción a veces ("no era la 9, era la 8"): confirma si hay duda.
-- Seguridad: **nunca** pidas ni pegues API keys en el chat. Para credenciales usa el formulario seguro.
-  OJO: desde el **celular no puede aprobar** permisos de "create environment" (solo sale "Denegar").
-- No metas identificadores de modelo en commits/código.
-- Usa `rm -f package-lock.json` antes de commitear si hiciste `npm install` (no se sube).
+- Se equivoca de número de opción a veces: confirma si hay duda. Escribe rápido y con faltas; interprétalo con criterio.
+- Cuando pide "revisa el ritmo/promedio por minuto": lee los logs `[canal N] últimos 30 s: X publicados, Y rechazados…` y suma por minuto (dos ventanas de 30 s). Si lo contradice con datos que él ve, **revisa los logs de nuevo antes de discutir** (varias veces tuvo razón).
+- Seguridad: **nunca** pidas ni pegues API keys en el chat. Para credenciales usa el formulario seguro. Desde el **celular no puede aprobar** permisos de "create environment".
+- No metas identificadores de modelo en commits/código. `rm -f package-lock.json` antes de commitear si hiciste `npm install`.
+- Desde mi entorno **no se puede abrir** WhatsApp, jsDelivr, Vercel ni las URLs de Suga (proxy). Prueba con **Playwright** (ya instalado) usando rutas simuladas (`page.route`) y simulaciones en Node con módulos falsos.
 
 ## 2. Qué es el proyecto
 
-Bot de WhatsApp (Baileys) + **página web para hacer stickers con sonido**. La gente entra a la página,
-elige un video, lo recorta, **su propio celular** hace el sticker (ffmpeg.wasm), ve una vista previa tipo
-chat de WhatsApp, lo envía y **el bot lo publica en un CANAL de WhatsApp** (ya no en grupos).
+Bot de WhatsApp (Baileys) + **página web para hacer stickers con sonido**. La gente entra a la página, elige un video, lo recorta, **su propio celular** hace el sticker (ffmpeg.wasm), ve una vista previa tipo chat de WhatsApp, lo envía y **se publica en un CANAL de WhatsApp**.
 
-### Arquitectura
-- **Página**: en **Vercel**, proyecto con Root Directory = **`web`**, dominio **https://stickers-con-sonido.vercel.app** (este link NO cambia; es el que va en TikTok y en los stickers).
-  Vercel Web Analytics activado (script `/_vercel/insights/script.js`). Ya tuvo 5,800+ visitantes en un día.
-- **Bot**: en **Suga** (0.1 CPU, 256 MB, 1 GB disco, volumen en `/data`). Recibe stickers por HTTP (`/api/*`, con CORS abierto) y los publica.
-- La página sabe la dirección del bot por la constante **`BOT`** en `web/index.html`. Si `location.origin === BOT`, usa rutas relativas.
-- **Página prioritaria (VIP)**: la sirve el propio bot en **`/vip/<VIP_CLAVE>`** (la clave va solo en la variable de entorno `VIP_CLAVE`; el dueño la tiene, NO escribirla en el repo).
-  Sus stickers pasan **antes que todos** (`filaVip`) y se mandan al **privado del +1 (779) 303-8227** (`VIP_JID`), no al canal.
-  Endpoint `POST /api/vip/sticker` con cabecera `X-Vip: <clave>`. Sin `VIP_CLAVE` queda apagada.
+### Cómo se manda un sticker (flujo actual, muy importante)
+1. **Subida directa:** la página pide permiso (`POST /api/directo/permiso`, devuelve host y auth de la cuenta del bot), pone el EXIF (nombre del paquete/autor) en el WebP, calcula el SHA-256 y **sube sticker y audio directo a WhatsApp** (`/newsletter/newsletter-sticker` y `/newsletter/newsletter-audio`; CORS lo permite). Reintenta hasta 6 veces pidiendo permiso nuevo.
+2. La página avisa al bot (`POST /api/directo/publicar`, JSON con url/directPath/sha256/length de cada archivo). El bot valida (solo hosts `*.whatsapp.net`), **mete el sticker a la fila del canal, la guarda en disco** (`SESION_DIR/cola_canal_N.json`) y contesta con `{id, canal:{delante, minutos…}}`.
+3. **Cola por canal** (`crearColaCanal` en `lib/web.js`): **1 sticker cada 3.75 s = 16 por minuto**, en orden estricto; cada sticker espera el aviso (ack) de WhatsApp; con error **429** se **reintenta el mismo** (mensaje nuevo) en el siguiente turno; otros errores: tras 6 se descarta; si en 10 min (desde su primer intento) no sale, se avisa error. Sin aviso en 10 s se da por aceptado. Al reiniciar el bot se recuperan los stickers de la fila (solo los del mismo canal: se guarda `invitacion`).
+4. **La página vigila:** cada 10 s pregunta `/api/estado?id=`. Si el sticker se perdió (404) o falló, **lo vuelve a mandar sola** (hasta 8 veces) porque lo tiene en el celular. Sin duplicados: el bot repite id si llega el mismo sticker (huella `d:`+sha). Si la subida directa no se puede, usa el **método viejo** (`POST /api/sticker`, el bot sube con su internet) y sigue intentando ~40 rondas.
+5. El texto de espera usa la fila real: "Van N antes que tú: llega en unos M minutos".
+- **VIP** (`/vip/<VIP_CLAVE>`, `POST /api/vip/sticker`, privado del +1 (779) 303-8227) usa siempre el método viejo. Hoy apagada (sin `VIP_CLAVE`).
+- Solo **1 sticker en la fila por persona** (`X-Cliente`); contador diario en `SESION_DIR/contador.json` (día de México).
 
 ### Archivos
 | Archivo | Qué hace |
 |---|---|
-| `index.js` | Arranca todo: comandos, WhatsApp (código de 8 dígitos con env `NUMERO`), sesión en `SESION_DIR`. Interruptor `APAGADO` = variable de entorno `APAGADO=1`. Ignora 2 grupos. Borra la sesión vieja `/data/sesion_erzabot`. Llama al respaldo de sesión (solo activo en Hugging Face). |
-| `lib/web.js` | Servidor HTTP (PORT 8080). Rutas: `/api/info` (estado, canal, contador `hoy`, `enFila`, `enFilaVip`), `/api/sticker` (POST webp+ogg, cabeceras `X-Tam-Sticker`, `X-Segundos`, `X-Cliente`), `/api/vip/sticker`, `/api/estado?id=`, `/ffmpeg/*`, `/vip/<clave>` y estáticos (`/sw.js`, manifest, íconos). Constantes: `CANAL_INVITACION`, `VIP_JID`, `PAUSADO`, `A_LA_VEZ=5`, `LIBERAR_MS=20000`, `MAX_EN_VUELO=10`. Fila en disco (`os.tmpdir()/fila-stickers`). Sin repetidos (sha256) y 1 sticker en fila por persona. Contador diario (`SESION_DIR/contador.json`, día de México). |
-| `lib/sticker.js` | `enviarSticker()` sube sticker+audio y manda el mensaje. A un canal (`@newsletter`) va **sin cifrar y sin turno**; a chats normales usa la cola `colaCifrado`. `ponerDatosSticker()` agrega el EXIF. `PAQUETE = '♦️ Erza-Bot-MD ♦️\nhttps://stickers-con-sonido.vercel.app/\n'`, `AUTOR = 'mikelennn'`. (Las funciones de crear stickers en el servidor quedaron sin uso desde que se quitó `#s2`.) |
-| `lib/respaldo.js` | Respaldo de la sesión en un dataset privado de Hugging Face (`HF_TOKEN` + `RESPALDO_REPO`). Inactivo si no existen esas variables. Se hizo para Hugging Face, pero **Docker en HF ya es de pago**, así que no se usa. |
-| `lib/cache.js` | Rendimiento: caché de grupos/dispositivos, acks rápidos, log `[estado]` cada minuto (CPU, trabas, memoria, http/min). |
-| `web/index.html` | La página (ver §2.1). |
-| `web/sw.js`, `web/manifest.webmanifest`, `web/icon-*.png` | App instalable (PWA) y notificaciones. |
-| `web/ffmpeg/ffmpeg/*.js` | Copia de `@ffmpeg/ffmpeg` 0.12.15 (el worker debe ser del mismo origen). |
-| `comandos/main/menu.js`, `ping.js` | `#menu`/`#help` y `#ping`/`#pong`. (`#s2` se borró.) |
-| `.github/workflows/huggingface.yml` | Sube el bot a un Space de Hugging Face si existe la variable `HF_SPACE` (no configurada; HF Docker es de pago). Crea el Dockerfile solo al subir (si hubiera Dockerfile en el repo, Suga podría usarlo). |
-| `herramientas/videos/` | Scripts de los videos tutoriales (referencia). |
-| `deploy/oracle/` | Solo en la rama `oracle` (desactualizada: le faltan todos los cambios de canal/Vercel/VIP). |
+| `index.js` | Arranca todo: comandos, WhatsApp (código de 8 dígitos con env `NUMERO`), sesión en `SESION_DIR`. `APAGADO=1` = bot apagado. Ignora 2 grupos. Tiene `process.on('uncaughtException'/'unhandledRejection')` (anota y sigue; ojo: un error raro puede dejar el bot "vivo pero roto" y a veces solo se arregla reiniciándolo). |
+| `lib/web.js` | Servidor HTTP (8080): `/api/info`, `/api/estado`, `/api/directo/permiso`, `/api/directo/publicar`, `/api/sticker`, `/api/vip/sticker`, `/ffmpeg/*`, estáticos. Constantes: `CANAL_INVITACION`, `CODIGOS_CANALES`, `PAUSADO`, `INTERVALO_MS=3750`, `A_LA_VEZ=5` (método viejo), `VIP_JID`. Maneja **varios canales** (`canales[]`, `elegirCanal()` reparte 1,2,1,2…) aunque hoy hay uno. |
+| `lib/sticker.js` | `enviarSticker()` (método viejo: el bot sube y manda), `ponerDatosSticker()` (EXIF). |
+| `lib/cache.js` | Rendimiento + log `[estado]` cada minuto. `lib/respaldo.js`: respaldo HF (no se usa). |
+| `web/index.html` | La página (ver §2.1). `web/sw.js` + manifest + íconos: app instalable y notificaciones (no cachea la página). |
+| `comandos/main/menu.js`, `ping.js` | `#menu` y `#ping` (llevan el link del canal). |
 
 ### 2.1 La página (`web/index.html`)
-- Arriba: título, botón verde **"📢 Únete al canal: ahí llegan los stickers"** (href ya puesto y se actualiza con `d.canal`), aviso **"🚫 Prohibido porno o gore"**, contador **"🔥 Hoy se hicieron N stickers"**, botón **"📲 Instalar como app"** (y texto para iPhone).
-- Editor: recorte (esquinas, Auto/Cuadro/Todo), inicio y duración **hasta 20 s**, detección de bordes negros.
-- **Detector de porno (NSFWJS 4.3.0 desde jsDelivr, MobileNetV2)**: revisa 5 cuadros; bloquea si un cuadro ≥0.9 (Porn+Hentai) o dos ≥0.6. No detecta gore. Si no carga, deja pasar. Al dueño le funcionó; dijo dejarlo así.
-- Botón **"Crear sticker"** → ffmpeg.wasm → **vista previa estilo chat de WhatsApp** (tocar el sticker reproduce el audio) → "↩️ Rehacer" o "✅ Enviar al canal".
-- Al enviar: recuadro verde "✅ ¡Listo! Tu sticker se mandará en un momento… 1 y 5 minutos" + botón unirse al canal.
-  Luego pregunta `/api/estado` **cada 20 s** y avisa con **notificación** (vía service worker) cuando se publica.
-- Estado del bot (`/api/info`): **cada 60 s y solo con la pestaña visible** (antes cada 15 s saturaba el bot).
-- Secciones plegables: Cómo funciona, Preguntas frecuentes, Política de privacidad, Contacto (**erzabotmd@gmail.com**).
-- Pausa: `<body class="pausado">` muestra "⏸️ Todavía no se pueden hacer stickers… Vuelve en un rato" + botón "Mientras tanto, únete al canal nuevo".
-- Técnica ffmpeg.wasm: `@ffmpeg/core` 0.12.10 (jsDelivr, respaldo `BOT/ffmpeg/core`). `MAX_BYTES = 1000*1024`, fps [12,10,8], calidad mínima 35, calibración 3 muestras, `libwebp_anim compression_level 2`, relleno `format=yuva420p,pad=512:512:-1:-1:color=0x00000000`. Audio **opus 32 kbps** (antes 48). Sincronía: video `fps=N:start_time=0`; audio `aresample=async=1:first_pts=0,apad`.
-- Android Chrome: copiar el archivo a memoria al elegirlo. El dueño **no quiere** subir fps ni bajar calidad (rechazó 20 fps y bajar a 650 KB).
+- Arriba: botón verde del canal, "Prohibido porno o gore", contador del día, "Instalar como app". Editor: recorte, inicio y duración hasta 20 s. Vista previa estilo WhatsApp → "Enviar". Secciones plegables (cómo funciona, preguntas, privacidad, contacto `erzabotmd@gmail.com`).
+- **Detector de porno (NSFWJS 4.3.0, modelo `MobileNetV2Mid`)**: revisa **15 cuadros**; **bloquea si 1 cuadro tiene ≥45%** de porn+hentai (`CUADROS`, línea `malo >= 0.45`). No detecta gore; si no carga, deja pasar. Pruebas: una imagen sexual con ropa salió 1% en `Mid` y 44% en `MobileNetV2` (el nivel 1 la veía más) → **el detector falla con escenas sexuales con ropa**; `InceptionV3` (29 MB) no llegó a cargar en las pruebas ("Variable … already registered" al cargarlo después de otro modelo). El modo prueba con puntuaciones se quitó (está en el historial de git: commits "Modo prueba…").
+- Técnica ffmpeg.wasm: `@ffmpeg/core` 0.12.10 (jsDelivr, respaldo `BOT/ffmpeg/core`), `MAX_BYTES = 1000*1024`, fps [12,10,8], calidad mínima 35, audio opus 32 kbps. El dueño **no quiere** subir fps ni bajar calidad.
+- Pausa: `<body class="pausado noche">` + `PAUSADO=true` en el bot. Hay estilos `noche` (estrellas, luna) y `pausado` (oculta todo menos el aviso y el botón del canal).
 
 ### 2.2 Detalles técnicos que costó descubrir
-- Librería: fork **`@itsliaaa/baileys` ^0.5.6**. Para canales: `newsletterMetadata('invite', código)`; `prepareWAMessageMedia(…, { upload, jid })` con el jid del canal sube **sin cifrar**. El campo de rol del bot en el canal sale "?" y el aviso "el bot NO es administrador" es **falso** (sí publica). El número del bot debe ser **administrador del canal**.
-- **Sticker con sonido** = `stickerMessage` con `isAnimated: true` y un `audioMessage` embebido. (`audioStickerMessage` NO se ve.)
-- **EXIF** del WebP: chunk EXIF (TIFF, tag 0x5741, JSON `sticker-pack-name`/`sticker-pack-publisher`).
-- Mensaje interactivo con imagen: `prepareWAMessageMedia` + `generateWAMessageFromContent`, `imageMessage` del header SIN caption.
-- Compartir un sticker desde una página web NO funciona (llega como imagen, sin sonido): el sonido solo lo puede mandar una cuenta conectada (el bot).
+- Librería: fork **`@itsliaaa/baileys` ^0.5.6**. Canales: `newsletterMetadata('invite', código)`. **Un canal NO avisa al enviar si rechazó el mensaje**: hay que escuchar `ws.on('CB:ack,class:message')` (error `429` = demasiado rápido). `refreshMediaConn(false)` da host/auth para subir.
+- **Sticker con sonido** = `stickerMessage` con `isAnimated: true` y un `audioMessage` embebido (con url/directPath/fileSha256/fileLength). En canales los archivos van **sin cifrar**.
+- **Límite de WhatsApp medido: ~16 mensajes por minuto POR CANAL** (7–9 aceptados cada 30 s). No es por número ni por servidor: con 2 canales a la vez se midieron **~31 por minuto sin rechazos**. Mandar más rápido (30–60/min) solo genera rechazos 429 (y probablemente contribuyó a que baneen canales).
+- Otro cuello fue el **internet de subida de Suga (~3 Mbps)** con el método viejo: subidas de 40–180 s. La subida directa desde el celular lo quitó.
+- EXIF del WebP: chunk EXIF (TIFF, tag 0x5741, JSON `sticker-pack-name`/`sticker-pack-publisher`). `PAQUETE = '♦️ Erza-Bot-MD ♦️\nhttps://stickers-con-sonido.vercel.app/\n'`, `AUTOR = 'mikelennn'` (en `lib/sticker.js` y copia en la página).
+- Compartir un sticker desde una página web NO funciona (llega sin sonido): el sonido solo lo manda una cuenta conectada.
 
 ## 3. Dónde corre: Suga
 
-- **Cuenta vieja BANEADA** (proyecto `130d1362-…`, entorno `cd0ab690-29f8-48bf-9ed6-9ef02219bbd4`, contenedor `or81eiv6z8c6`, URL `or81eiv6z8c6-production-x4lcttoj.us-central1.suga.run`). Ya no sirve.
-- **Configuración para el proyecto nuevo** (cuenta nueva):
-  - Repo GitHub **mikelennnn/Bot**, rama **main**, build railpacks, **auto build on push**.
-  - Contenedor: puerto **8080** con **HTTPS público**; volumen **1 GB en `/data`**.
-  - Variables: `NUMERO=573169728262`, `SESION_DIR=/data/sesion_erzabot_co`, `VIP_CLAVE=<la clave que tiene el dueño>`.
-  - Cambios de variables requieren que el dueño dé clic en **Deploy** (desde el celular a veces no se aplica a la primera: verificar con `get_environment` → `lastDeployment`).
-- Herramientas MCP de Suga: `get_logs`, `get_metrics`, `get_events`, `get_environment`, `set_env_variable`, `get_deployment`… Si no cargan, el dueño debe reconectar el conector y abrir sesión nueva.
-- **Límite real de Suga gratis: el internet** (~2–3 Mbps de subida). Con mucha gente sale ~26–43 stickers/min y se hace fila de 100–240.
-  El CPU (0.1) también se satura si la página pregunta mucho. Ya se hizo: fila continua (5 a la vez, no espera al lento, libera lugar a los 20 s), menos consultas de la página, audio 32 kbps, canal sin cifrado.
-- Logs útiles: `[web] sticker recibido/enviado … quedan N`, `[envío] subida Xs`, `[estado] cpu … http N/min`, `Tu código de vinculación: XXXXXXXX` (si se repite cada ~3 min = WhatsApp cerró la sesión).
+- Repo **mikelennnn/Bot**, rama **main**, build railpacks, **auto build on push**. Contenedor: puerto **8080** con **HTTPS público** (se añade con `update_container` `networkingPublic: {https:[{port:8080}]}`), volumen 1 GB en `/data`.
+- Cambios de variables/recursos/red son **borrador** hasta que el dueño da clic en **Deploy** (el conector `update_build_repository`, `set_env_variable`, `set_scaling`, etc. no despliegan).
+- Herramientas MCP de Suga: `get_logs` (acepta `q` para filtrar), `get_environment`, `get_draft`, `get_capacity`, `set_env_variable`, `update_container`, `set_scaling`…
+- Logs útiles: `[canal N] últimos 30 s: X publicados, Y rechazados, en cola Z` (el ritmo real), `[web] sticker DIRECTO recibido (… KB) → canal N, delante: X`, `[estado] cpu … memoria … http N/min`, `Tu código de vinculación: XXXXXXXX` (si se repite cada ~3 min = WhatsApp cerró la sesión).
+- Plan gratis: CPU 0.1, memoria máx. 256 MiB, 1 GB disco, 1 proyecto. Cuenta vieja baneada (no sirve). Hubo una **segunda cuenta de Suga** (`mikelennn`) con un segundo bot de prueba: se **borró** (el reparto entre dos bots no ayudó: el límite es por canal).
 
 ## 4. WhatsApp: canal, números y baneos
 
-- Los stickers van a un **canal**. Los **grupos** se baneaban (growth-locked) y el **canal** cerrado por **copyright** (audios de TikTok/youtubers, p. ej. "Vete A La Versh").
-  Si cierran el canal: el dueño crea otro con el número del bot como admin, me pasa el link, y cambio `CANAL_INVITACION` (bot y botón de la página toman el nuevo solos; también actualizar los href fijos en `web/index.html`).
-- Los **números** se caen seguido (detección de cliente no oficial). Para cambiar: `NUMERO` + `SESION_DIR` nuevo (p. ej. `/data/sesion_erzabot_<país>`) → Deploy → leer el código en logs → vincular en el celular (Dispositivos vinculados → Vincular con número).
-- Recomendaciones dadas: números reales con historial (no virtuales), canal de respaldo listo, no mandar demasiado rápido.
+- Si cierran el canal: el dueño crea otro con el número del bot como **administrador** y me pasa el link. Cambiar el código `0029V…` en: `lib/web.js` (`CANAL_INVITACION`), `web/index.html` (los 3 `href` fijos: `canalArriba`, `canalListo`, `canalPausa`), `comandos/main/menu.js` y `comandos/main/ping.js`. (La fila guardada del canal viejo se descarta sola al arrancar; las páginas abiertas reenvían sus stickers solas.)
+- Los **números** se caen seguido (cliente no oficial). Para cambiar: `NUMERO` + `SESION_DIR` nuevo → Deploy → leer el código en logs → vincular en el celular.
+- Recomendaciones dadas: números reales con historial, canal de respaldo listo, **no mandar demasiado rápido** (máx. 16/min por canal).
 - Grupos donde el bot no responde: `GDQuWpvGBbWI4JcpNKghzG`, `CpIIZ50p0gsBmyI7FQraBT`. Footer: `© Mikelennn\n© ErzaBot`.
 
 ## 5. Decisiones del dueño (no repetir)
 
-- Sí: página en Vercel; solo el link de la página en videos (el canal cambia); vista previa tipo chat; notificación al publicarse; app instalable; contador diario; detector de porno; página prioritaria; aviso "1–5 minutos"; quitar sección de pago/transferencia; quitar `#s2`.
-- No: monetizar (Vercel Hobby es no comercial); `#bloquear`; idiomas EN/PT (lo pidió por error); subir fps/bajar peso; aprobar stickers a mano; mejorar más el detector; stickers sin bot.
-- Hugging Face: **Docker es de pago** → no sirve (Gradio/Static no corren el bot). Tampoco sirven GitHub Actions/Colab como servidor (contra sus reglas).
+- Sí: página en Vercel; solo el link de la página en videos (el canal cambia); vista previa tipo chat; notificación al publicarse; app instalable; contador diario; detector de porno (más estricto: 15 cuadros, 45%); subida directa desde el celular; quitar `#s2`; página prioritaria VIP (hoy apagada).
+- No: `#bloquear`; idiomas EN/PT; subir fps/bajar peso; aprobar stickers a mano; stickers sin bot; segundo bot (se probó y se borró); **por ahora** un solo canal (la prueba de 2 canales con ruleta de reparto funcionó, ~31/min, y se quitó por el baneo: si se vuelve a pedir, el bot ya soporta varios en `CODIGOS_CANALES`; la ruleta está en el historial de git).
+- Monetizar: **antes NO**; ahora el dueño **planea** dominio propio + Vercel Pro para monetizar. Ya se explicó que Vercel Hobby es solo no comercial, que AdSense pide dominio propio y contenido (y los audios ajenos/ derechos de autor y el bot no oficial son riesgos), y alternativas (donaciones, pagar por saltar fila, patrocinios).
+- Hugging Face Docker es de pago; GitHub Actions/Colab no sirven de servidor.
 
-## 6. Mudanza a un servidor más rápido (pendiente)
+## 6. Mudanza a un servidor más rápido (opcional)
 
-- **Oracle Cloud Always Free** (2 OCPU/12 GB, internet rápido): el dueño se registró (región Mexico Northeast/Monterrey) pero **rechazó 2 tarjetas** y bloqueó por "demasiadas solicitudes". Reintentar tras 24–48 h, desde computadora, tarjeta de crédito Visa/Mastercard, compras internacionales activadas.
-- **IBM LinuxONE Community Cloud** (https://linuxone.cloud.marist.edu): gratis 120 días, sin tarjeta, procesador **s390x**. Registro enviado; esperando correo de aprobación. Para correrlo: quitar `ffmpeg-static` (no existe para s390x y ya no se usa), Node 22 s390x, y exponer el bot (Cloudflare Tunnel no tiene binario s390x oficial; ver si se pueden abrir puertos o compilar cloudflared). Se conectaría por SSH desde el celular (Termius/JuiceSSH).
-- Otras opciones explicadas: Hetzner (~€4/mes), PC en casa + Cloudflare Tunnel, Azure for Students.
-- Al mudar: actualizar `BOT` en la página, apagar el otro servidor (`APAGADO=1`) para no mandar doble, vincular el número.
-- Idea pendiente de probar: que el navegador suba el sticker directo a los servidores de WhatsApp (el bot solo publica) — eliminaría el cuello de botella de internet; falta probar si WhatsApp permite CORS.
+- Oracle Cloud Always Free (rechazó 2 tarjetas), IBM LinuxONE (s390x, pendiente), Hetzner (~€4/mes), PC en casa + Cloudflare Tunnel, Azure for Students. Ya no es urgente. Al mudar: actualizar `BOT` en la página, apagar el otro servidor (`APAGADO=1`), vincular el número.
 
 ## 7. Videos tutoriales para TikTok
 
-- Herramientas: ffmpeg estático de npm (`ffmpeg-static`, sin `drawtext`; usar Pillow + subtítulos ASS), fuentes Inter (`/usr/share/fonts/opentype/inter`).
-  ElevenLabs: el dueño prefiere **generar él la voz** y mandarme el MP3; yo le paso el guion. Partir el audio por silencios (`silencedetect`).
-- Estilos hechos: v1 subtítulos; v2 zooms; v3 celular fondo rojo; v4 cuaderno (no le gustó); v5 WhatsApp; v6 **neón rojo con cuadros** (le gustó); v7 "Paso X de 4"; v8 historia de Instagram; video del canal (voz Marcos); video de la página con 3 puntitos y botón verde resaltados (voz Jessica, estilo neón).
-- Reglas: gancho al inicio, aviso al final; link de **la página** y QR al final (no el del canal); censurar barra de dirección con links viejos, la galería del dueño y sus chats/contactos; decir que el link está en el perfil y en los comentarios; en TikTok explicar tocar **3 puntitos → Abrir en el navegador**.
+- Herramientas: ffmpeg estático de npm (`ffmpeg-static`, sin `drawtext`; usar Pillow + subtítulos ASS), fuentes Inter. ElevenLabs: el dueño prefiere **generar él la voz** y mandarme el MP3. Estilos hechos: v1–v8, video del canal, video de la página (neón rojo con cuadros le gustó).
+- Reglas: gancho al inicio, aviso al final; link de **la página** y QR al final (no el del canal); censurar barra de dirección con links viejos, galería y chats; decir que el link está en el perfil y comentarios; en TikTok explicar **3 puntitos → Abrir en el navegador**.
+
+## 8. Ideas pendientes (el dueño quiere que la página sea de "muchas cosas")
+
+Para atraer más visitas y hacer videos de promoción, herramientas nuevas que corren en el celular (mismo ffmpeg.wasm, no cargan al bot): **menú de herramientas**; **dividir video para estados de WhatsApp (30 s)**; **enlace wa.me con QR**; **comprimir video para WhatsApp**; **video a audio / nota de voz / tono de llamada**; **foto + audio → sticker con sonido**; sticker de foto (con texto/emoji); quitar fondo (modelo ~40 MB); meme con texto; video a GIF; letras bonitas; foto de perfil circular. Mi recomendación dada: empezar con el menú + dividir video + wa.me + video a audio/tono, en un solo push. Cada herramienta con su propia página y texto para Google. No recomendado: bajar videos de TikTok/YouTube o quitar marcas de agua. Otras mejoras: tutorial de primera vez, barra de avance en la revisión, vista previa al compartir (Open Graph), botón compartir, "Mis stickers", reportar sticker, aviso configurable desde el bot.
