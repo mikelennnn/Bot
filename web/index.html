@@ -34,6 +34,15 @@
   .hero h1 { margin: 0; font-size: clamp(2rem, 7vw, 3.1rem); line-height: 1.08; letter-spacing: -.03em; font-weight: 800; max-width: 640px; }
   .hero h1 em { font-style: normal; background: linear-gradient(90deg, #b36bff, var(--rosa)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .hero p { margin: 16px 0 0; max-width: 520px; color: var(--gris); font-size: 1.05rem; line-height: 1.55; }
+  .canal { display: inline-flex; align-items: center; gap: 14px; margin-top: 26px; padding: 14px 20px 14px 16px; border-radius: 16px; text-decoration: none; color: #fff;
+    background: linear-gradient(135deg, #1fa855, #17c964); box-shadow: 0 10px 34px rgba(31, 168, 85, .35); transition: transform .2s, box-shadow .2s; width: 100%; max-width: 440px; }
+  .canal:hover { transform: translateY(-2px); box-shadow: 0 14px 40px rgba(31, 168, 85, .5); }
+  .canal:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .canal .ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, .2); }
+  .canal .ico svg { width: 24px; height: 24px; }
+  .canal b { display: block; font-size: 1.05rem; letter-spacing: -.01em; }
+  .canal small { display: block; margin-top: 2px; font-size: .86rem; opacity: .9; }
+  .canal .flecha { margin-left: auto; width: 20px; height: 20px; flex: none; }
   .titulo-seccion { margin: 18px 0 14px; font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gris); }
   .rejilla { display: grid; gap: 14px; grid-template-columns: 1fr; padding-bottom: 56px; }
   @media (min-width: 700px) { .rejilla { grid-template-columns: 1fr 1fr; } }
@@ -71,6 +80,13 @@
   <section class="hero">
     <h1>Herramientas simples para tu <em>celular</em>.</h1>
     <p>Todo se hace en tu teléfono, sin registrarte y gratis.</p>
+    <a class="canal" href="https://whatsapp.com/channel/0029Vb9LZ2oI7Be6h4ymOw3V" target="_blank" rel="noopener">
+      <span class="ico" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>
+      </span>
+      <span><b>Únete al canal de Zazzu</b><small>Novedades y herramientas</small></span>
+      <svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+    </a>
   </section>
 
   <h2 class="titulo-seccion">Herramientas</h2>
