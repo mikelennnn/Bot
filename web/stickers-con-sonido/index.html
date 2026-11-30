@@ -364,7 +364,7 @@
     $('chatNombre').textContent = NUM_VIP
   }
   // Mientras esté en true, "Elige un video" solo muestra el aviso de fuera de servicio. Para abrir: false (y PAUSADO=false en lib/web.js)
-  const FUERA_DE_SERVICIO = true
+  const FUERA_DE_SERVICIO = false
   const archivo = $('archivo'), vista = $('vista'), enviar = $('enviar')
   const barra = $('barra'), progreso = $('progreso'), estado = $('estado'), aviso = $('aviso')
 
@@ -614,9 +614,9 @@
 
 
   // ---------- Detector de contenido prohibido (porno) ----------
-  // Corre en el teléfono (NSFWJS, modelo MobileNetV2Mid). Mira 15 cuadros repartidos por todo el pedazo elegido antes de hacer el sticker.
+  // Corre en el teléfono (NSFWJS, modelo MobileNetV2Mid). Mira 16 cuadros repartidos por todo el pedazo elegido antes de hacer el sticker.
   const NSFW = 'https://cdn.jsdelivr.net/npm/nsfwjs@4.3.0/dist'
-  const CUADROS = 15 // cuadros que se revisan, repartidos parejo en todo el pedazo
+  const CUADROS = 16 // cuadros que se revisan, repartidos parejo en todo el pedazo
   let detector = null
   const cargarScript = (src) => new Promise((ok, mal) => {
     const s = document.createElement('script')
@@ -639,7 +639,7 @@
     return detector
   }
 
-  // true si parece porno: basta un cuadro con 45% o más de porno/hentai
+  // true si parece porno: basta un cuadro con 35% o más de porno/hentai
   async function esProhibido() {
     let modelo
     try {
@@ -664,7 +664,7 @@
       ctx.drawImage(vista, recorte.x * vw, recorte.y * vh, recorte.w * vw, recorte.h * vh, 0, 0, 224, 224)
       const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
       const malo = (p.Porn || 0) + (p.Hentai || 0)
-      if (malo >= 0.45) return true
+      if (malo >= 0.35) return true
     }
     return false
   }
