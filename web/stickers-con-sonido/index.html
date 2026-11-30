@@ -616,7 +616,7 @@
     return detector
   }
 
-  // true si parece porno: basta un cuadro con 35% o más de porno/hentai
+  // true si parece porno: basta un cuadro con 25% o más de porno/hentai
   async function esProhibido() {
     let modelo
     try {
@@ -641,7 +641,7 @@
       ctx.drawImage(vista, recorte.x * vw, recorte.y * vh, recorte.w * vw, recorte.h * vh, 0, 0, 224, 224)
       const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
       const malo = (p.Porn || 0) + (p.Hentai || 0)
-      if (malo >= 0.35) return true
+      if (malo >= 0.25) return true
     }
     return false
   }
