@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "stickers-con-sonido.vercel.app" }],
+      "destination": "/zazzu-stickers-con-sonido",
+      "permanent": false
+    }
+  ]
+}
