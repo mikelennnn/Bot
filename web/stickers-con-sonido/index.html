@@ -190,6 +190,20 @@
   .controles button.activo { background: var(--rojo); }
   .instalar.visible { display: flex; align-items: center; justify-content: center; gap: 10px; background: rgba(143, 44, 255, .14); border: 1px solid #8f2cff; font-weight: 700; }
   .instalar img { width: 30px; height: 30px; border-radius: 8px; }
+  /* ---------- Ventana para poner el número ---------- */
+  .numero-caja { text-align: left; }
+  .numero-caja h3 { margin: 0; font-size: 1.25rem; text-align: center; }
+  .numero-caja .ayuda { margin: 8px 0 14px; text-align: center; }
+  .numero-caja label { display: block; font-size: .85rem; color: var(--gris); margin: 10px 0 6px; font-weight: 600; }
+  .numero-caja select, .numero-caja input { width: 100%; padding: 13px 12px; border-radius: 12px; border: 1px solid var(--borde);
+    background: #140a2c; color: var(--texto); font-size: 1.05rem; font-family: inherit; }
+  .numero-fila { display: grid; grid-template-columns: 92px 1fr; gap: 8px; }
+  .numero-fila .prefijo { display: grid; place-items: center; border-radius: 12px; border: 1px solid var(--borde); background: #140a2c; font-weight: 700; font-size: 1.05rem; }
+  .numero-caja .confirma { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: rgba(255, 210, 63, .1); border: 1px solid rgba(255, 210, 63, .45); color: var(--amarillo); font-size: .9rem; text-align: center; }
+  .numero-caja .error-num { color: var(--rojo-claro); font-size: .9rem; margin: 8px 0 0; min-height: 1.2em; text-align: center; }
+  .numero-caja .botones { display: grid; grid-template-columns: 1fr 1.5fr; gap: 8px; margin-top: 14px; }
+  .numero-caja .botones button { margin: 0; }
+  .numero-caja .botones .cancelar { background: transparent; border: 1px solid var(--borde); color: var(--gris); }
   /* ---------- Aviso: fuera de servicio (al tocar "Elige un video") ---------- */
   .modal { position: fixed; inset: 0; z-index: 80; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 3, 28, .8); }
   .modal.abierto { display: flex; }
@@ -215,7 +229,7 @@
   <h1 class="titulo">Stickers con sonido</h1>
   <p class="sub">Hazlo desde un video, gratis</p>
   <div class="cierre" id="cierre" hidden><b>Fuera de servicio</b><span>Volvemos en <b class="reloj">--:--:--</b></span></div>
-  <a class="canal" id="canalArriba" href="https://whatsapp.com/channel/0029Vb9MyVDB4hdIr38qm61Y" target="_blank" rel="noopener">📢 Únete al canal: ahí llegan los stickers</a>
+  <a class="canal" id="canalArriba" href="https://whatsapp.com/channel/0029Vb9MyVDB4hdIr38qm61Y" target="_blank" rel="noopener">📢 Únete al canal</a>
   <p class="prohibido">🚫 <b>Prohibido porno o gore</b></p>
   <p class="contador" id="contador">🔥 Hoy se hicieron <b id="contadorN">0</b> stickers</p>
   <button type="button" class="instalar" id="instalar"><img src="/icon-192.png" alt="" width="30" height="30"> Instalar Zazzu como app</button>
@@ -266,13 +280,14 @@
       <div class="cuerpo">
         <ol>
           <li><b>Ábrela en tu navegador.</b> Si entraste desde TikTok, toca los <b>3 puntitos</b> de arriba y elige <b>"Abrir en el navegador"</b> (Chrome, Safari…). Dentro de TikTok la página puede no funcionar.</li>
-          <li><b>Sigue el canal</b> con el botón verde de arriba: <b>ahí llegan los stickers</b>.</li>
+          <li><b>Sigue el canal</b> con el botón verde de arriba para enterarte de las novedades.</li>
           <li>Toca <b>"Elige un video"</b> y escoge uno de tu galería.</li>
           <li><b>Recorta:</b> mueve el cuadro a la parte que quieres que se vea (o usa Auto, Cuadro o Todo) y elige desde dónde empieza y cuánto dura (hasta 20 segundos).</li>
           <li>Toca <b>"Crear sticker"</b>. <b>Tu propio celular</b> hace el sticker con sonido; no te salgas de la página mientras lo hace.</li>
-          <li>Verás una <b>vista previa como en WhatsApp</b>: toca el sticker para oírlo. Si te gusta, toca <b>"Enviar al canal"</b>; si no, <b>"Rehacer"</b>.</li>
-          <li>El bot lo publica en el canal en <b>1 a 5 minutos</b>. Si dejas la página abierta (aunque cambies de app), <b>te avisamos con una notificación</b> cuando ya esté.</li>
-          <li>En el canal, deja presionado el sticker → <b>Añadir a Favoritos</b>, y úsalo en todos tus chats. Para oír el sonido, toca el sticker.</li>
+          <li>Verás una <b>vista previa como en WhatsApp</b>: toca el sticker para oírlo. Si te gusta, toca <b>"Enviar a mi WhatsApp"</b>; si no, <b>"Rehacer"</b>.</li>
+          <li>Elige tu <b>país</b> y pon <b>tu número de WhatsApp bien escrito</b>: ahí te llega el sticker por mensaje privado.</li>
+          <li>Te llega a tu WhatsApp en <b>unos minutos</b>. Si dejas la página abierta (aunque cambies de app), <b>te avisamos con una notificación</b> cuando llegue.</li>
+          <li>En ese chat, deja presionado el sticker → <b>Añadir a Favoritos</b>, y úsalo en todos tus chats. Para oír el sonido, toca el sticker.</li>
         </ol>
       </div>
     </details>
@@ -285,7 +300,7 @@
         <p class="pregunta">¿Por qué tarda en llegar mi sticker?</p>
         <p>Los stickers de todos se mandan en fila. Arriba ves cuántos se están enviando; cuando hay mucha gente puede tardar varios minutos.</p>
         <p class="pregunta">Me dijo "¡Listo!" pero mi sticker no llegó</p>
-        <p>Revisa que estés siguiendo <b>el canal que aparece en el botón verde</b> (si el canal cambió, el nuevo siempre está aquí). Si el bot se reinició o se desconectó, a veces se pierden los que estaban en fila: vuelve a hacerlo.</p>
+        <p>Revisa que hayas puesto <b>tu país y tu número bien</b>. Te llega como mensaje privado de un número que no tienes guardado: búscalo en tus chats (a veces sale abajo o en "Archivados"). Si el bot se reinició o se desconectó, a veces se pierden: vuelve a hacerlo.</p>
         <p class="pregunta">Mi sticker no tiene sonido</p>
         <p>Toca el sticker para que suene. Si el video original no tenía audio, el sticker tampoco.</p>
         <p class="pregunta">¿Por qué se ve un poco pixeleado?</p>
@@ -315,6 +330,26 @@
   </div>
 </div>
 
+<div class="modal" id="ventanaNumero" role="dialog" aria-modal="true" aria-label="Tu número de WhatsApp">
+  <div class="caja numero-caja">
+    <h3>¿A qué WhatsApp te lo mandamos?</h3>
+    <p class="ayuda">Pon <b>tu número bien</b>: ahí te llegará el sticker por mensaje privado.</p>
+    <label for="pais">País</label>
+    <select id="pais"></select>
+    <label for="numeroTel">Tu número de WhatsApp</label>
+    <div class="numero-fila">
+      <span class="prefijo" id="prefijo">+52</span>
+      <input id="numeroTel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="Ej. 55 1234 5678">
+    </div>
+    <p class="confirma" id="confirmaNum">Revisa que esté bien: <b id="numCompleto">+52</b></p>
+    <p class="error-num" id="errorNum"></p>
+    <div class="botones">
+      <button type="button" class="cancelar" id="numCancelar">Atrás</button>
+      <button type="button" id="numListo">Mandármelo</button>
+    </div>
+  </div>
+</div>
+
 <div class="chat" id="chat" role="dialog" aria-modal="true" aria-label="Vista previa del sticker">
   <div class="chat-cab">
     <button type="button" class="atras" id="chatAtras" aria-label="Atrás">←</button>
@@ -331,7 +366,7 @@
   </div>
   <div class="chat-acciones">
     <button type="button" class="rehacer" id="chatRehacer">↩️ Rehacer</button>
-    <button type="button" class="mandar" id="chatMandar">✅ Enviar al canal</button>
+    <button type="button" class="mandar" id="chatMandar">✅ Enviar a mi WhatsApp</button>
   </div>
 </div>
 
@@ -350,7 +385,7 @@
     $('chatNombre').textContent = NUM_VIP
   }
   // Mientras esté en true, "Elige un video" solo muestra el aviso de fuera de servicio. Para abrir: false (y PAUSADO=false en lib/web.js)
-  const FUERA_DE_SERVICIO = true
+  const FUERA_DE_SERVICIO = false
   // Hora (UTC) que muestra la cuenta regresiva del aviso. Al llegar a cero NO se abre sola: se abre poniendo FUERA_DE_SERVICIO = false
   const VOLVEMOS = '2026-12-01T00:01:00Z'
   const archivo = $('archivo'), vista = $('vista'), enviar = $('enviar')
@@ -578,7 +613,7 @@
       try {
         r = await fetch(API + (VIP ? '/api/vip/sticker' : '/api/sticker'), {
           method: 'POST',
-          headers: { 'Content-Type': 'application/octet-stream', 'X-Cliente': CLIENTE, 'X-Tam-Sticker': String(sticker.length), 'X-Segundos': String(segundos), ...(VIP ? { 'X-Vip': CLAVE_VIP } : {}) },
+          headers: { 'Content-Type': 'application/octet-stream', 'X-Cliente': CLIENTE, 'X-Tam-Sticker': String(sticker.length), 'X-Segundos': String(segundos), ...(VIP ? { 'X-Vip': CLAVE_VIP } : {}), ...(numeroDestino && !VIP ? { 'X-Numero': numeroDestino } : {}) },
           body: new Blob(audio ? [sticker, audio] : [sticker])
         })
       } catch (e) {
@@ -589,6 +624,7 @@
       }
       const d = await r.json().catch(() => ({}))
       if (r.ok) return { id: d.id, canal: d.canal || null }
+      if (r.status === 422) throw errorDeNumero(d)
       if (r.status === 503 && intento < 40) {
         mostrarEstado('Mucha gente mandando stickers, reintentando…')
         await new Promise((res) => setTimeout(res, 2000 + Math.random() * 3000))
@@ -666,9 +702,9 @@
     const img = $('chatImg')
     img.src = urlImg
     $('chatIcono').style.display = audio ? 'grid' : 'none'
-    const donde = VIP ? 'Así le llegará al ' + NUM_VIP + '.' : 'Así se verá en el canal.'
+    const donde = VIP ? 'Así le llegará al ' + NUM_VIP + '.' : 'Así te llegará a tu WhatsApp.'
     $('chatTip').innerHTML = audio ? donde + ' <b>Toca el sticker</b> para oírlo.' : donde + ' Este video no tiene sonido.'
-    $('chatMandar').textContent = VIP ? '⚡ Enviar con prioridad' : '✅ Enviar al canal'
+    $('chatMandar').textContent = VIP ? '⚡ Enviar con prioridad' : '✅ Enviar a mi WhatsApp'
     $('chatHora').textContent = '👁 1 · ' + new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
     $('chat').classList.add('abierto')
     document.body.style.overflow = 'hidden'
@@ -779,23 +815,140 @@
       return { url: d.url || d.direct_path, directPath: d.direct_path, sha256: b64, length: bytes.length }
     }, { intentos: 6 })
   }
+
+  // ---------- Número de WhatsApp de la persona (el sticker le llega a su privado) ----------
+  // Prefijos de casi todos los países (código ISO + prefijo). El nombre en español lo pone el navegador.
+  const PAISES = ('MX52 US1 CO57 AR54 PE51 VE58 CL56 EC593 GT502 BO591 DO1 HN504 PY595 SV503 NI505 CR506 PA507 UY598 CU53 PR1 ES34 BR55 CA1 '
+    + 'AF93 AL355 DE49 AD376 AO244 AI1 AG1 SA966 DZ213 AM374 AW297 AU61 AT43 AZ994 BS1 BD880 BB1 BH973 BE32 BZ501 BJ229 BM1 BY375 MM95 BA387 BW267 BN673 BG359 BF226 BI257 BT975 CV238 KH855 CM237 QA974 TD235 CN86 CY357 VA39 KM269 CG242 CD243 KP850 KR82 CI225 HR385 CW599 DK45 DM1 EG20 AE971 ER291 SK421 SI386 EE372 SZ268 ET251 PH63 FI358 FJ679 FR33 GA241 GM220 GE995 GH233 GI350 GD1 GR30 GL299 GP590 GU1 GF594 GN224 GQ240 GW245 GY592 HT509 HK852 HU36 IN91 ID62 IQ964 IR98 IE353 IS354 KY1 FO298 IL972 IT39 JM1 JP81 JO962 KZ7 KE254 KG996 KI686 XK383 KW965 LA856 LS266 LV371 LB961 LR231 LY218 LI423 LT370 LU352 MO853 MK389 MG261 MY60 MW265 MV960 ML223 MT356 MA212 MQ596 MU230 MR222 YT262 MD373 MC377 MN976 ME382 MS1 MZ258 NA264 NP977 NE227 NG234 NO47 NC687 NZ64 OM968 NL31 PK92 PW680 PS970 PG675 PF689 PL48 PT351 GB44 CF236 CZ420 RE262 RW250 RO40 RU7 WS685 KN1 SM378 PM508 VC1 LC1 ST239 SN221 RS381 SC248 SL232 SG65 SX1 SY963 SO252 LK94 ZA27 SD249 SS211 SE46 CH41 SR597 TH66 TW886 TZ255 TJ992 TL670 TG228 TO676 TT1 TN216 TM993 TR90 TC1 TV688 UA380 UG256 UZ998 VU678 VN84 VG1 VI1 YE967 DJ253 ZM260 ZW263')
+    .split(' ').map((x) => ({ iso: x.slice(0, 2), prefijo: x.slice(2) }))
+  const nombrePais = (() => {
+    try { const dn = new Intl.DisplayNames(['es'], { type: 'region' }); return (iso) => dn.of(iso) || iso } catch (e) { return (iso) => iso }
+  })()
+  const bandera = (iso) => String.fromCodePoint(...[...iso].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65))
+  // Adivina el país: primero por la zona horaria, luego por el idioma del celular
+  function adivinarPais() {
+    const zona = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch (e) { return '' } })()
+    const porZona = { Mexico_City: 'MX', Cancun: 'MX', Merida: 'MX', Monterrey: 'MX', Matamoros: 'MX', Chihuahua: 'MX', Ojinaga: 'MX', Mazatlan: 'MX', Bahia_Banderas: 'MX', Hermosillo: 'MX', Tijuana: 'MX', Bogota: 'CO', Lima: 'PE', Caracas: 'VE', Santiago: 'CL', Guayaquil: 'EC', Guatemala: 'GT', La_Paz: 'BO', Santo_Domingo: 'DO', Tegucigalpa: 'HN', Asuncion: 'PY', El_Salvador: 'SV', Managua: 'NI', Costa_Rica: 'CR', Panama: 'PA', Montevideo: 'UY', Havana: 'CU', Puerto_Rico: 'PR', Madrid: 'ES', Sao_Paulo: 'BR' }
+    const ciudad = zona.split('/').pop()
+    if (zona.startsWith('America/Argentina') || ciudad === 'Buenos_Aires') return 'AR'
+    if (porZona[ciudad]) return porZona[ciudad]
+    for (const l of navigator.languages || [navigator.language || '']) {
+      const m = /-([A-Z]{2})$/i.exec(l || '')
+      if (m && PAISES.some((p) => p.iso === m[1].toUpperCase())) return m[1].toUpperCase()
+    }
+    if (zona.startsWith('America/')) return 'US'
+    return 'MX'
+  }
+  const guardadoNum = (() => { try { return JSON.parse(localStorage.getItem('zazzu_numero') || 'null') } catch (e) { return null } })()
+  ;(() => {
+    const sel = $('pais')
+    const lista = PAISES.map((p) => ({ ...p, nombre: nombrePais(p.iso) }))
+    const primeros = lista.slice(0, 23)
+    const resto = lista.slice(23).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    const opcion = (p) => `<option value="${p.iso}">${bandera(p.iso)} ${p.nombre} (+${p.prefijo})</option>`
+    sel.innerHTML = '<optgroup label="Más usados">' + primeros.map(opcion).join('') + '</optgroup><optgroup label="Todos los países">' + resto.map(opcion).join('') + '</optgroup>'
+    sel.value = guardadoNum?.pais || adivinarPais()
+    if (guardadoNum?.local) $('numeroTel').value = guardadoNum.local
+  })()
+  const prefijoDe = (iso) => (PAISES.find((p) => p.iso === iso) || { prefijo: '52' }).prefijo
+  function numeroArmado() {
+    const pre = prefijoDe($('pais').value)
+    let local = $('numeroTel').value.replace(/\D/g, '')
+    if (local.startsWith(pre) && local.length > pre.length + 6) local = local.slice(pre.length) // lo escribió con el prefijo
+    local = local.replace(/^0+/, '') // sin el 0 de larga distancia
+    return { pre, local, completo: pre + local }
+  }
+  function pintarNumero() {
+    const { pre, local } = numeroArmado()
+    $('prefijo').textContent = '+' + pre
+    $('numCompleto').textContent = '+' + pre + ' ' + (local || '…')
+    $('errorNum').textContent = ''
+  }
+  $('pais').addEventListener('change', pintarNumero)
+  $('numeroTel').addEventListener('input', pintarNumero)
+  pintarNumero()
+  // Pide el número (devuelve el número completo con prefijo, o null si toca "Atrás")
+  function pedirNumero(error = '') {
+    $('ventanaNumero').classList.add('abierto')
+    document.body.style.overflow = 'hidden'
+    pintarNumero()
+    $('errorNum').textContent = error
+    setTimeout(() => $('numeroTel').focus(), 50)
+    return new Promise((resolve) => {
+      const cerrar = (v) => {
+        $('ventanaNumero').classList.remove('abierto')
+        document.body.style.overflow = ''
+        resolve(v)
+      }
+      $('numCancelar').onclick = () => cerrar(null)
+      $('numListo').onclick = () => {
+        const { local, completo } = numeroArmado()
+        if (local.length < 6 || completo.length < 8 || completo.length > 15) {
+          $('errorNum').textContent = 'Ese número no está completo. Revísalo.'
+          return
+        }
+        try { localStorage.setItem('zazzu_numero', JSON.stringify({ pais: $('pais').value, local: $('numeroTel').value })) } catch (e) {}
+        cerrar(completo)
+      }
+    })
+  }
+  let numeroDestino = null
+
+  // ---------- Cifrado para mandar al privado (WhatsApp pide los archivos cifrados en chats privados) ----------
+  // Igual que lo hace WhatsApp: llave al azar → HKDF → AES-256-CBC + HMAC (10 bytes) al final
+  async function cifrarParaWhatsApp(bytes, tipo) {
+    const mediaKey = crypto.getRandomValues(new Uint8Array(32))
+    const base = await crypto.subtle.importKey('raw', mediaKey, 'HKDF', false, ['deriveBits'])
+    const info = new TextEncoder().encode(tipo === 'audio' ? 'WhatsApp Audio Keys' : 'WhatsApp Image Keys')
+    const exp = new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(32), info }, base, 112 * 8))
+    const iv = exp.slice(0, 16), llaveAes = exp.slice(16, 48), llaveMac = exp.slice(48, 80)
+    const aes = await crypto.subtle.importKey('raw', llaveAes, 'AES-CBC', false, ['encrypt'])
+    const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-CBC', iv }, aes, bytes))
+    const mac = await crypto.subtle.importKey('raw', llaveMac, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+    const firma = new Uint8Array(await crypto.subtle.sign('HMAC', mac, new Uint8Array([...iv, ...cifrado]))).slice(0, 10)
+    const cuerpo = new Uint8Array(cifrado.length + 10)
+    cuerpo.set(cifrado, 0)
+    cuerpo.set(firma, cifrado.length)
+    const b64 = (u) => btoa(String.fromCharCode(...u))
+    const sha = async (u) => new Uint8Array(await crypto.subtle.digest('SHA-256', u))
+    return { cuerpo, mediaKey: b64(mediaKey), sha256: b64(await sha(bytes)), encSha256: b64(await sha(cuerpo)), length: bytes.length }
+  }
+  async function subirCifrado(ruta, bytes, tipo) {
+    const c = await cifrarParaWhatsApp(bytes, tipo)
+    const enc = c.encSha256.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+    return conReintentos(async (intento) => {
+      const permiso = await pedirPermiso(intento > 1)
+      const url = `https://${permiso.host}${ruta}/${enc}?auth=${encodeURIComponent(permiso.auth)}&token=${enc}`
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: new Blob([c.cuerpo]) })
+      const d = await r.json().catch(() => ({}))
+      if (!r.ok || !(d.url || d.direct_path)) throw new Error('WhatsApp rechazó la subida: HTTP ' + r.status)
+      return { url: d.url || d.direct_path, directPath: d.direct_path, sha256: c.sha256, encSha256: c.encSha256, mediaKey: c.mediaKey, length: c.length }
+    }, { intentos: 6 })
+  }
+  function errorDeNumero(d) {
+    const e = new Error(d.error || 'Revisa tu número')
+    e.numero = true
+    e.sinReintento = true
+    return e
+  }
   async function mandarDirecto({ sticker, audio, segundos }) {
     const webp = ponerDatosStickerWeb(sticker, PAQUETE_WEB, 'Mikelennn')
     mostrarEstado('Subiendo tu sticker…')
-    const [st, au] = await Promise.all([
-      subirAWhatsApp('/newsletter/newsletter-sticker', webp),
-      audio ? subirAWhatsApp('/newsletter/newsletter-audio', audio) : null
-    ])
-    mostrarEstado('Poniéndolo en la fila del canal…')
+    const privado = !!numeroDestino
+    const [st, au] = await Promise.all(privado
+      ? [subirCifrado('/mms/image', webp, 'imagen'), audio ? subirCifrado('/mms/audio', audio, 'audio') : null]
+      : [subirAWhatsApp('/newsletter/newsletter-sticker', webp), audio ? subirAWhatsApp('/newsletter/newsletter-audio', audio) : null])
+    mostrarEstado(privado ? 'Poniéndolo en la fila para mandártelo…' : 'Poniéndolo en la fila del canal…')
     // El bot lo guarda en su fila (en disco) y solo entonces contesta: si no contesta, se vuelve a intentar sin duplicar
     return conReintentos(async () => {
       const r = await fetch(API + '/api/directo/publicar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Cliente': CLIENTE },
-        body: JSON.stringify({ sticker: st, audio: au, segundos })
+        body: JSON.stringify({ sticker: st, audio: au, segundos, ...(privado ? { numero: numeroDestino } : {}) })
       })
       const d = await r.json().catch(() => ({}))
       if ((r.ok || r.status === 429) && d.id) return { id: d.id, canal: d.canal || null }
+      if (r.status === 422) throw errorDeNumero(d)
       const e = new Error(d.error || 'No se pudo poner en la fila')
       if (r.status === 400) e.sinReintento = true // datos no válidos: reintentar igual no sirve, se usa el otro método
       throw e
@@ -808,12 +961,14 @@
       try {
         return await mandarDirecto(datos)
       } catch (e) {
+        if (e.numero) throw e
         console.warn('[directo] falló, se prueba el otro método:', e)
       }
       mostrarEstado('Probando otra forma de mandarlo…')
       try {
         return await mandarNormal(datos)
       } catch (e) {
+        if (e.numero) throw e
         console.warn('[normal] falló:', e)
       }
       mostrarEstado('Sigo intentando mandar tu sticker (intento ' + ronda + ')…')
@@ -858,10 +1013,10 @@
         else d = await r.json()
       } catch (e) { continue }
       if (!perdido && d.estado === 'listo') {
-        const yaTit = VIP ? '🎉 ¡Tu sticker ya llegó al ' + NUM_VIP + '!' : '🎉 ¡Tu sticker ya está en el canal!'
+        const yaTit = VIP ? '🎉 ¡Tu sticker ya llegó al ' + NUM_VIP + '!' : '🎉 ¡Tu sticker ya llegó a tu WhatsApp!'
         $('listoTit').textContent = yaTit
-        $('listoTxt').textContent = VIP ? 'Ya está en ese chat de WhatsApp.' : 'Ábrelo, déjalo presionado y añádelo a Favoritos.'
-        avisar(yaTit, VIP ? 'Ya está en ese chat de WhatsApp.' : 'Toca aquí para abrir el canal y guardarlo en Favoritos.')
+        $('listoTxt').textContent = VIP ? 'Ya está en ese chat de WhatsApp.' : 'Búscalo en tus chats, déjalo presionado y añádelo a Favoritos.'
+        avisar(yaTit, VIP ? 'Ya está en ese chat de WhatsApp.' : 'Abre WhatsApp: déjalo presionado y añádelo a Favoritos.')
         return
       }
       if (perdido || d.estado === 'error') {
@@ -872,13 +1027,13 @@
             const nuevo = await mandar(datos)
             id = nuevo.id
             $('listoTit').textContent = '✅ Tu sticker sigue en camino'
-            $('listoTxt').innerHTML = (nuevo.canal ? textoEspera(nuevo.canal) : '') + ' Si dejas esta página abierta, te avisamos cuando se publique.'
+            $('listoTxt').innerHTML = (nuevo.canal ? textoEspera(nuevo.canal) : '') + ' Si dejas esta página abierta, te avisamos cuando llegue.'
           } catch (e) { /* se vuelve a intentar en la siguiente vuelta */ }
           continue
         }
-        $('listoTit').textContent = '❌ No se pudo publicar tu sticker'
-        $('listoTxt').textContent = 'Vuelve a hacerlo en un momento.'
-        avisar('❌ No se pudo publicar tu sticker', 'Vuelve a hacerlo en un momento.')
+        $('listoTit').textContent = '❌ No se pudo mandar tu sticker'
+        $('listoTxt').textContent = 'Revisa tu número y vuelve a hacerlo en un momento.'
+        avisar('❌ No se pudo mandar tu sticker', 'Revisa tu número y vuelve a hacerlo en un momento.')
         return
       }
     }
@@ -1128,19 +1283,39 @@
         return
       }
 
-      barra.style.display = 'block'
-      mostrarEstado('Mandando el sticker al bot…')
-      sinPorcentaje()
-      const { id, canal } = await mandar(resultado)
+      let enviado = null
+      let errorNum = ''
+      while (!enviado) {
+        if (!VIP) {
+          numeroDestino = await pedirNumero(errorNum)
+          if (!numeroDestino) {
+            mostrarEstado('No se mandó. Toca "Crear sticker" cuando quieras mandarlo.')
+            vista.play().catch(() => {})
+            return
+          }
+        }
+        barra.style.display = 'block'
+        mostrarEstado('Mandando tu sticker…')
+        sinPorcentaje()
+        try {
+          enviado = await mandar(resultado)
+        } catch (e) {
+          if (!e.numero) throw e
+          errorNum = e.message
+          barra.style.display = 'none'
+          mostrarEstado('')
+        }
+      }
+      const { id, canal } = enviado
       trabajando = false
       aviso.style.display = 'none'
       mostrarEstado('')
       $('listo').style.display = 'block'
       $('listo').scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-      $('listoTit').textContent = VIP ? '⚡ ¡Listo! Tu sticker pasa primero que todos' : '✅ ¡Listo! Tu sticker se mandará en un momento'
+      $('listoTit').textContent = VIP ? '⚡ ¡Listo! Tu sticker pasa primero que todos' : '✅ ¡Listo! Te llegará a tu WhatsApp'
       $('listoTxt').innerHTML = VIP
         ? 'Llegará al <b>' + NUM_VIP + '</b> en unos segundos. Si dejas esta página abierta, te avisamos cuando llegue.'
-        : (canal ? textoEspera(canal) : 'Puede tardar entre <b>1 y 5 minutos</b>.') + ' Puedes cambiar de app: si dejas esta página abierta, te avisamos cuando se publique.'
+        : 'Se manda al <b>+' + numeroDestino + '</b>. ' + (canal ? textoEspera(canal) : 'Llega en unos minutos.') + ' Si dejas esta página abierta, te avisamos cuando llegue.'
       seguirEnvio(id, resultado)
 
       // Ya está en el bot: aunque se salga, se manda igual
