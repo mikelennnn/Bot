@@ -17,7 +17,6 @@
 - **Fila:** para vaciarla a propósito, cambia el texto de `TANDA_FILA` en `lib/web.js` (hoy `'2026-11-30b'`) y haz push.
 
 ### 0.2 Pendientes (en orden)
-0. **Detector NudeNet SIN servidor todavía:** el código ya está (rama `ccr-de7ac68d-0c6su9`, sin subir a `main`), pero hace falta un lugar donde correr `nudenet/` (~200 MB de RAM, 1 núcleo mejor): la Suga gratis NO alcanza (0.1 CPU / 256 MiB, ya usados por el bot). Opciones: PC en casa + Cloudflare Tunnel, Oracle Free, Hetzner (~€4/mes). Luego poner en Suga `NUDENET_URL` (y `NUDENET_TOKEN`). Sin `NUDENET_URL` los videos pasan SIN revisar (el bot lo anota en logs). **No abrir la página sin esto resuelto.**
 1. **Cambiar la constante `BOT`** en `web/stickers-con-sonido/index.html` a la URL de la Suga nueva (`https://xt6l4ie7no4k-production-fisvgpy4.us-central1.suga.run`). Ya se le propuso al dueño; **esperando su sí**. Sin esto la página habla con el bot viejo.
 2. Deploy del dueño → vincular → hacerlo admin del canal → confirmar en logs.
 3. **`#menu` y `#ping` todavía dicen "ErzaBot" y usan ♦️**: propuesta mostrada, **esperando su sí**: pie `© Mikelennn\n© Zazzu`, botón `💜 CANAL`, título `〔 💜 𝐌𝐀𝐈𝐍 〕`. Subirlo junto con otro push (cada push reinicia el bot).
@@ -30,7 +29,7 @@
 - **Marca "Zazzu"** (se dice "sá-su"). Mascota morada con audífonos; `web/logo.png`, íconos `web/icon-192.png`/`icon-512.png`; colores morado #8f2cff, rosa #ff4fc3, amarillo #ffd23f.
 - **Paquete de los stickers:** `💜 Zazzu 💜` + `https://soyzazzu.vercel.app/` + autor `Mikelennn` (`lib/sticker.js` y copia `PAQUETE_WEB` en la página).
 - **Web** (Vercel, Root Directory `web`): `web/index.html` = INICIO profesional SIN emojis (botón verde al canal general, tarjeta "Stickers con sonido" con portada `web/img/stickers-con-sonido.jpg?v=2`, tarjeta "Pronto más herramientas", pie con Privacidad/Contacto). Página de stickers en `web/stickers-con-sonido/index.html` (`/stickers-con-sonido`, título de texto y "‹ Inicio"). `/privacidad` y `/contacto` aparte. `web/vercel.json` redirige `stickers-con-sonido.vercel.app/` → `/stickers-con-sonido`. `soyzazzu.vercel.app` es dominio extra. La ruta VIP del bot sirve la página de stickers. Vercel Web Analytics activado.
-- **Detector de porno (nuevo, 1 dic):** NudeNet self-hosted (carpeta `nudenet/`), ver §2.1. Reemplazó a NSFWJS (que corría en el celular, 16 cuadros, 25 %; sigue en el historial de git).
+- **Detector de porno (nuevo, 1 dic):** NudeNet corriendo en el celular, ver §2.1. Reemplazó a NSFWJS (16 cuadros, 25 %; sigue en el historial de git).
 - **MODO PRIVADO (probado y REVERTIDO):** stickers al privado de cada persona. Funcionó técnicamente, pero **WhatsApp cerró la sesión del bot al minuto**. Código en el commit `6aa2c3b`. **No volver a activarlo sin advertir del baneo.**
 
 ### 0.4 Datos fijos
@@ -69,16 +68,15 @@ Bot de WhatsApp (Baileys) + **página web para hacer stickers con sonido**. La g
 | Archivo | Qué hace |
 |---|---|
 | `index.js` | Arranca todo: comandos, WhatsApp (código de 8 dígitos con env `NUMERO`), sesión en `SESION_DIR`. `APAGADO=1` = bot apagado. Ignora 2 grupos. Tiene `process.on('uncaughtException'/'unhandledRejection')` (anota y sigue; un error raro puede dejar el bot "vivo pero roto" y a veces solo se arregla reiniciándolo). |
-| `lib/web.js` | Servidor HTTP (8080): `/api/info`, `/api/estado`, `/api/directo/permiso`, `/api/directo/publicar`, `/api/nsfw`, `/api/sticker`, `/api/vip/sticker`, `/ffmpeg/*`, estáticos. Constantes: `CANAL_INVITACION`, `CODIGOS_CANALES`, `PAUSADO`, `INTERVALO_MS=3750`, `A_LA_VEZ=5` (método viejo), `VIP_JID`. Soporta **varios canales** (`canales[]`, `elegirCanal()`) aunque hoy hay uno. |
+| `lib/web.js` | Servidor HTTP (8080): `/api/info`, `/api/estado`, `/api/directo/permiso`, `/api/directo/publicar`, `/api/sticker`, `/api/vip/sticker`, `/ffmpeg/*`, estáticos. Constantes: `CANAL_INVITACION`, `CODIGOS_CANALES`, `PAUSADO`, `INTERVALO_MS=3750`, `A_LA_VEZ=5` (método viejo), `VIP_JID`. Soporta **varios canales** (`canales[]`, `elegirCanal()`) aunque hoy hay uno. |
 | `lib/sticker.js` | `enviarSticker()` (método viejo), `ponerDatosSticker()` (EXIF). |
-| `lib/nsfw.js`, `nudenet/` | Revisión de desnudez con NudeNet (ver §2.1). |
 | `lib/cache.js` | Rendimiento + log `[estado]` cada minuto. `lib/respaldo.js`: respaldo HF (no se usa). |
 | `web/index.html` | INICIO de Zazzu. `web/sw.js` + manifest + íconos: app instalable y notificaciones (no cachea la página). |
 | `comandos/main/menu.js`, `ping.js` | `#menu` y `#ping` (llevan el link del canal). |
 
 ### 2.1 La página de stickers (`web/stickers-con-sonido/index.html`)
 - Arriba: botón verde del canal, "Prohibido porno o gore", contador del día, "Instalar como app". Editor: recorte, inicio y duración hasta 20 s. Vista previa estilo WhatsApp → "Enviar". Secciones plegables (cómo funciona, preguntas).
-- **Detector de porno/desnudez (NudeNet, servicio propio en `nudenet/`: FastAPI + NudeNet v3 ONNX, Dockerfile y docker-compose; ~20 ms por cuadro, ~180 MB de RAM).** Flujo: al tocar "Crear sticker", la página saca **1 cuadro por segundo** del pedazo elegido con ffmpeg.wasm (`fps=1`, ya con el recorte, 480 px, JPEG; 5 s → 5 cuadros, 20 s → 20), los manda juntos a `POST /api/nsfw` del bot (cabecera `X-Tamanos`), y el bot (`lib/nsfw.js`) manda cada cuadro a `NUDENET_URL/nudity`. **Si 1 cuadro tiene ≥ 0.30 (`NUDENET_UMBRAL`) el video se rechaza** (el bot se detiene en el primero malo). La puntuación es la más alta entre partes expuestas (genitales, pecho femenino, ano, glúteos). Errores: si no se pueden sacar los cuadros → error "No se pudo leer ese video" (sin cuadros tampoco hay sticker); si el bot/NudeNet no responden o `NUDENET_URL` falta → **el video pasa sin revisar** (decisión por defecto, igual que antes; el bot anota `[nsfw] ⚠️` en logs). Variables del bot: `NUDENET_URL`, `NUDENET_TOKEN` (opcional, el servicio la pide si se define), `NUDENET_UMBRAL`. No detecta gore. NudeNet es GPL-3: corre aparte, no dentro del bot. "open-nudity-api" no existe como proyecto; se hizo un envoltorio propio.
+- **Detector de porno/desnudez (NudeNet en el celular, sin servidor):** al tocar "Crear sticker", la página saca **1 cuadro por segundo** del pedazo elegido con ffmpeg.wasm (`fps=1`, ya con el recorte, 480 px, JPEG; 5 s → 5 cuadros, 20 s → 20) y revisa cada uno con el modelo `web/modelos/320n.onnx` (12 MB, de NudeNet v3) usando onnxruntime-web 1.20.1 desde jsDelivr (1 hilo). **Si 1 cuadro llega a 0.30 (`UMBRAL_DESNUDEZ`) el video se rechaza.** Puntuación = la más alta entre partes expuestas (glúteos, pecho femenino, genitales, ano). Se precarga al elegir el video. Ojo: NudeNet le pasa los colores al modelo en orden **BGR** (el código lo copia; comprobado contra NudeNet en Python, diferencia ~0.01). Errores: si no se pueden sacar los cuadros → "No se pudo leer ese video"; si el modelo no carga o falla → **el video pasa sin revisar** (aviso en consola). No gasta nada del bot. No detecta gore. Reemplazó a NSFWJS (historial de git) y a un intento con servidor propio (commit `c12d897`, descartado: la Suga gratis no tiene RAM). Licencia: NudeNet es GPL-3 (el modelo va en el repo; revisar si se monetiza). No se probó con desnudez real, solo con imágenes inocentes.
 - Técnica ffmpeg.wasm: `@ffmpeg/core` 0.12.10 (jsDelivr, respaldo `BOT/ffmpeg/core`), `MAX_BYTES = 1000*1024`, fps [12,10,8], calidad mínima 35, audio opus 32 kbps. El dueño **no quiere** subir fps ni bajar calidad.
 
 ### 2.2 Detalles técnicos que costó descubrir
@@ -106,7 +104,7 @@ Bot de WhatsApp (Baileys) + **página web para hacer stickers con sonido**. La g
 
 ## 5. Decisiones del dueño (no repetir)
 
-- Sí: página en Vercel; solo el link de la página en videos (el canal cambia); vista previa tipo chat; notificación al publicarse; app instalable; contador diario; detector de porno (hoy NudeNet, 1 cuadro por segundo, 30 %); subida directa desde el celular; quitar `#s2`; página VIP (hoy apagada).
+- Sí: página en Vercel; solo el link de la página en videos (el canal cambia); vista previa tipo chat; notificación al publicarse; app instalable; contador diario; detector de porno (hoy NudeNet en el celular, 1 cuadro por segundo, 30 %); subida directa desde el celular; quitar `#s2`; página VIP (hoy apagada).
 - No: `#bloquear`; idiomas EN/PT; subir fps/bajar peso; aprobar stickers a mano; stickers sin bot; segundo bot; **por ahora** un solo canal (el bot ya soporta varios en `CODIGOS_CANALES`; la ruleta de reparto está en el historial de git).
 - Monetizar: el dueño **planea** dominio propio + Vercel Pro. Ya se le explicó que Vercel Hobby es solo no comercial, que AdSense pide dominio propio y contenido (audios con derechos y bot no oficial son riesgos), y alternativas (donaciones, pagar por saltar fila, patrocinios).
 - Hugging Face Docker es de pago; GitHub Actions/Colab no sirven de servidor.
