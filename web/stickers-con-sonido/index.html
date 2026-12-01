@@ -468,8 +468,9 @@
   const PESO_RELATIVO = [[60, 1.3], [50, 1.13], [40, 1], [30, 0.87], [25, 0.8], [20, 0.72], [15, 0.64], [10, 0.55], [5, 0.45], [1, 0.38]]
   // area: escalado limpio; hqdn3d (ya en 512 px): quita el grano del video, que pesa mucho al comprimir
   // El recorte va en fracciones del video (0 a 1), así no importa su resolución ni si está girado
-  const filtro = ({ x, y, w, h }) =>
-    `crop=iw*${w.toFixed(4)}:ih*${h.toFixed(4)}:iw*${x.toFixed(4)}:ih*${y.toFixed(4)},` +
+  const cortar = ({ x, y, w, h }) => `crop=iw*${w.toFixed(4)}:ih*${h.toFixed(4)}:iw*${x.toFixed(4)}:ih*${y.toFixed(4)}`
+  const filtro = (recorte) =>
+    cortar(recorte) + ',' +
     // start_time=0: imagen y audio empiezan en el mismo cero (si la imagen empieza tarde, repite el primer cuadro)
     `fps=${OPCIONES_FPS[0]}:start_time=0,scale=512:512:force_original_aspect_ratio=decrease:flags=area,hqdn3d=3:2:6:4,format=yuv420p`
   // El relleno transparente hasta 512x512 se agrega al comprimir (así los fotogramas guardados ocupan mucho menos)
@@ -601,58 +602,56 @@
 
 
 
-  // ---------- Detector de contenido prohibido (porno) ----------
-  // Corre en el teléfono (NSFWJS, modelo MobileNetV2Mid). Mira 16 cuadros repartidos por todo el pedazo elegido antes de hacer el sticker.
-  const NSFW = 'https://cdn.jsdelivr.net/npm/nsfwjs@4.3.0/dist'
-  const CUADROS = 16 // cuadros que se revisan, repartidos parejo en todo el pedazo
-  let detector = null
-  const cargarScript = (src) => new Promise((ok, mal) => {
-    const s = document.createElement('script')
-    s.src = src
-    s.onload = ok
-    s.onerror = mal
-    document.head.appendChild(s)
-  })
-  function cargarDetector() {
-    if (!detector) {
-      detector = (async () => {
-        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/model.min.js`)
-        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/group1-shard1of2.min.js`)
-        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/group1-shard2of2.min.js`)
-        await cargarScript(`${NSFW}/browser/nsfwjs.min.js`)
-        return window.nsfwjs.load('MobileNetV2Mid')
-      })()
-      detector.catch(() => (detector = null))
+  // ---------- Revisión de contenido prohibido (porno / desnudez) ----------
+  // Saca 1 cuadro por cada segundo del pedazo elegido (ffmpeg, fps=1) y los manda al bot, que los revisa con NudeNet.
+  // Si UN solo cuadro llega al 30 % de desnudez, el video se rechaza. El umbral lo decide el bot (lib/nsfw.js).
+  async function sacarCuadros(f, { inicio, duracion, recorte }) {
+    const cuantos = Math.max(1, Math.ceil(duracion - 0.01)) // 5 s → 5 cuadros, 10 s → 10, 20 s → 20
+    const nombre = 'revision' + (f.name.match(/\.\w+$/)?.[0] || '.mp4')
+    const archivoCuadro = (i) => `cuadro_${String(i).padStart(3, '0')}.jpg`
+    await ffmpeg.writeFile(nombre, new Uint8Array(await f.arrayBuffer()))
+    const cuadros = []
+    try {
+      const codigo = await ffmpeg.exec(['-ss', inicio.toFixed(2), '-t', duracion.toFixed(2), '-i', nombre, '-an',
+        '-vf', `${cortar(recorte)},fps=1,scale=480:480:force_original_aspect_ratio=decrease`,
+        '-frames:v', String(cuantos), '-q:v', '4', 'cuadro_%03d.jpg'])
+      if (codigo !== 0) throw new Error('No se pudo leer ese video')
+      for (let i = 1; i <= cuantos; i++) {
+        try { cuadros.push(await ffmpeg.readFile(archivoCuadro(i))) } catch (e) { break }
+      }
+    } finally {
+      for (let i = 1; i <= cuantos; i++) await ffmpeg.deleteFile(archivoCuadro(i)).catch(() => {})
+      await ffmpeg.deleteFile(nombre).catch(() => {})
     }
-    return detector
+    if (!cuadros.length) throw new Error('No se pudo leer ese video')
+    return cuadros
   }
 
-  // true si parece porno: basta un cuadro con 25% o más de porno/hentai
-  async function esProhibido() {
-    let modelo
-    try {
-      modelo = await cargarDetector()
-    } catch (e) {
-      console.warn('[detector] no se pudo cargar', e)
-      return false // si no carga, no se le impide a la gente hacer su sticker
-    }
-    const lienzoTmp = document.createElement('canvas')
-    lienzoTmp.width = lienzoTmp.height = 224
-    const ctx = lienzoTmp.getContext('2d')
-    const { desde, hasta } = tramo()
-    const vw = vista.videoWidth, vh = vista.videoHeight
-    for (let k = 0; k < CUADROS; k++) {
-      await new Promise((r) => {
-        vista.addEventListener('seeked', r, { once: true })
-        vista.currentTime = Math.min(vista.duration - 0.05, desde + ((hasta - desde) * (k + 0.5)) / CUADROS)
-        setTimeout(r, 1500)
-      })
-      ctx.fillStyle = '#000'
-      ctx.fillRect(0, 0, 224, 224)
-      ctx.drawImage(vista, recorte.x * vw, recorte.y * vh, recorte.w * vw, recorte.h * vh, 0, 0, 224, 224)
-      const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
-      const malo = (p.Porn || 0) + (p.Hentai || 0)
-      if (malo >= 0.25) return true
+  // true si el bot dice que el video es porno. Si NO se pudo sacar los cuadros, lanza error (sin cuadros tampoco se puede hacer el sticker).
+  // Si el bot o NudeNet no responden, no se le impide a la gente hacer su sticker (se avisa en la consola).
+  async function esProhibido(f, opciones) {
+    const cuadros = await sacarCuadros(f, opciones)
+    const cuerpo = new Blob(cuadros)
+    const cabeceras = { 'Content-Type': 'application/octet-stream', 'X-Tamanos': cuadros.map((c) => c.length).join(',') }
+    for (let intento = 1; intento <= 5; intento++) {
+      let r
+      try {
+        r = await fetch(API + '/api/nsfw', { method: 'POST', headers: cabeceras, body: cuerpo, signal: AbortSignal.timeout(45000) })
+      } catch (e) {
+        if (intento < 3) { await new Promise((ok) => setTimeout(ok, 1500)); continue }
+        console.warn('[revisión] el bot no respondió', e)
+        return false
+      }
+      const d = await r.json().catch(() => null)
+      if (r.status === 503 && d?.reintentar && intento < 5) { // el bot está revisando muchos a la vez
+        await new Promise((ok) => setTimeout(ok, 1500 + Math.random() * 2000))
+        continue
+      }
+      if (!r.ok || typeof d?.prohibido !== 'boolean') {
+        console.warn('[revisión] no disponible', r.status, d)
+        return false
+      }
+      return d.prohibido
     }
     return false
   }
@@ -1051,7 +1050,6 @@
     $('nombre').textContent = f.name
     enviar.disabled = true
     cargarConversor().catch(() => {}) // empieza a descargar el conversor mientras eligen
-    cargarDetector().catch(() => {}) // y el detector de contenido prohibido
 
     // Copia el video a la memoria de la página YA: en Android, Chrome puede quitar el permiso
     // de leer el archivo original al rato ("The requested file could not be read")
@@ -1114,8 +1112,9 @@
       editor.classList.add('bloqueado')
       mostrarEstado('Revisando el video…')
       sinPorcentaje()
-      if (await esProhibido()) throw new Error('Ese video parece tener contenido prohibido (porno). No se puede mandar.')
-      const resultado = await hacerSticker(f, { inicio: tramo().desde, duracion: Number(dura.value), recorte })
+      const datosVideo = { inicio: tramo().desde, duracion: Number(dura.value), recorte }
+      if (await esProhibido(f, datosVideo)) throw new Error('Ese video parece tener contenido prohibido (porno o desnudez). No se puede mandar.')
+      const resultado = await hacerSticker(f, datosVideo)
 
       // Vista previa: la persona decide si lo manda o lo rehace
       trabajando = false

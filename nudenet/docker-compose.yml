@@ -1,0 +1,9 @@
+# Para correrlo en cualquier PC/servidor propio:  docker compose up -d --build
+services:
+  nudenet:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - NUDENET_TOKEN=${NUDENET_TOKEN:-}
