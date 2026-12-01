@@ -602,6 +602,33 @@
 
 
 
+  // ---------- Avisos anónimos (para saber si a la gente le falla algo) ----------
+  // Solo manda el tipo de resultado, el navegador en general y el motivo del error. Nunca el video ni datos de la persona.
+  function tipoNavegador() {
+    const u = navigator.userAgent || ''
+    const app = /TikTok|musical_ly|BytedanceWebview/i.test(u) ? 'tiktok-app' : /Instagram/i.test(u) ? 'instagram-app' : /FBAN|FBAV|FB_IAB/i.test(u) ? 'facebook-app' : /; wv\)|WebView/i.test(u) ? 'webview-app' : ''
+    if (app) return app
+    const so = /Android/i.test(u) ? 'android' : /iPhone|iPad|iPod/i.test(u) ? 'ios' : /Windows|Macintosh|Linux/i.test(u) ? 'pc' : 'otro'
+    const nav = /SamsungBrowser/i.test(u) ? 'samsung' : /Firefox|FxiOS/i.test(u) ? 'firefox' : /Edg/i.test(u) ? 'edge' : /OPR|Opera/i.test(u) ? 'opera' : /CriOS|Chrome/i.test(u) ? 'chrome' : /Safari/i.test(u) ? 'safari' : 'otro'
+    return so + '-' + nav
+  }
+  function reportar(tipo, detalle = '') {
+    try {
+      fetch(API + '/api/evento', {
+        method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ tipo, detalle: String(detalle).slice(0, 140), nav: tipoNavegador(), ram: navigator.deviceMemory || '' })
+      }).catch(() => {})
+    } catch (e) {}
+  }
+  // Clasifica el mensaje de error que ve la persona
+  const tipoDeError = (msg) =>
+    /revisor de contenido/i.test(msg) ? 'error_carga'
+    : /muy viejo/i.test(msg) ? 'error_navegador'
+    : /no pudo revisar/i.test(msg) ? 'error_detector'
+    : /demasiado pesado/i.test(msg) ? 'error_pesado'
+    : /leer ese video|could not be read|NotReadable|abrir ese video/i.test(msg) ? 'error_video'
+    : 'error_otro'
+
   // ---------- Revisión de contenido prohibido (porno / desnudez) ----------
   // Todo pasa en el celular (no gasta nada del bot): ffmpeg saca 1 cuadro por cada segundo del pedazo elegido (fps=1)
   // y NudeNet (modelo 320n.onnx, 12 MB, con onnxruntime-web) revisa cada cuadro.
@@ -1298,6 +1325,7 @@
     }
     $('listo').style.display = 'none'
     trabajando = true
+    let yaReportado = false // para no avisar dos veces del mismo rechazo
     enviar.disabled = true
     archivo.disabled = true
     aviso.style.display = 'block'
@@ -1317,14 +1345,20 @@
       mostrarEstado('Revisando el video…')
       sinPorcentaje()
       const datosVideo = { inicio: tramo().desde, duracion: Number(dura.value), recorte }
+      reportar('inicio')
       const hallazgo = await esProhibido(f, datosVideo)
       if (!hallazgo && !ffmpeg) { // se apagó para liberar memoria: se vuelve a cargar para hacer el sticker
         mostrarEstado('Preparando el conversor otra vez…')
         sinPorcentaje()
         await cargarConversor()
       }
+      if (hallazgo) {
+        reportar('rechazado', `${hallazgo.parte} ${Math.round(hallazgo.puntos * 100)}% en ${hallazgo.cuadros} cuadros, video de ${datosVideo.duracion.toFixed(0)} s`)
+        yaReportado = true
+      }
       if (hallazgo) throw new Error(`Ese video parece tener contenido prohibido (porno o desnudez). No se puede mandar. (Detectó: ${hallazgo.parte}, ${Math.round(hallazgo.puntos * 100)} % en el segundo ${hallazgo.segundo + 1}, en ${hallazgo.cuadros} ${hallazgo.cuadros === 1 ? 'cuadro' : 'cuadros'})`)
       const resultado = await hacerSticker(f, datosVideo)
+      reportar('creado')
 
       // Vista previa: la persona decide si lo manda o lo rehace
       trabajando = false
@@ -1359,6 +1393,7 @@
       $('nombre').textContent = 'Puedes hacer otro sticker'
     } catch (e) {
       const msg = String(e?.message || e)
+      if (!yaReportado) reportar(tipoDeError(msg), msg.match(/\(Detalle: (.*)\)\s*$/)?.[1] || msg) // del error del detector solo el "Detalle", que es lo útil
       const texto = /could not be read|NotReadable|permission/i.test(msg)
         ? 'No se pudo leer el video, vuelve a elegirlo'
         : /memory|abort|RuntimeError/i.test(msg) ? 'Tu teléfono no pudo hacer el sticker con ese video' : msg
