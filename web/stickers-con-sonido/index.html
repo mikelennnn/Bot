@@ -629,9 +629,9 @@
 
 
   // ---------- Detector de contenido prohibido (porno) ----------
-  // Corre en el teléfono (NSFWJS, modelo MobileNetV2Mid). Mira 16 cuadros repartidos por todo el pedazo elegido antes de hacer el sticker.
+  // Corre en el teléfono (NSFWJS, modelo MobileNetV2Mid). Mira 24 cuadros repartidos por todo el pedazo elegido antes de hacer el sticker.
   const NSFW = 'https://cdn.jsdelivr.net/npm/nsfwjs@4.3.0/dist'
-  const CUADROS = 16 // cuadros que se revisan, repartidos parejo en todo el pedazo
+  const CUADROS = 24 // cuadros que se revisan, repartidos parejo en todo el pedazo
   let detector = null
   const cargarScript = (src) => new Promise((ok, mal) => {
     const s = document.createElement('script')
@@ -668,6 +668,7 @@
     const ctx = lienzoTmp.getContext('2d')
     const { desde, hasta } = tramo()
     const vw = vista.videoWidth, vh = vista.videoHeight
+    let sospechosos = 0 // cuadros con una pizca de porno: si son varios, se bloquea aunque ninguno llegue al umbral solo
     for (let k = 0; k < CUADROS; k++) {
       await new Promise((r) => {
         vista.addEventListener('seeked', r, { once: true })
@@ -679,7 +680,9 @@
       ctx.drawImage(vista, recorte.x * vw, recorte.y * vh, recorte.w * vw, recorte.h * vh, 0, 0, 224, 224)
       const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
       const malo = (p.Porn || 0) + (p.Hentai || 0)
-      if (malo >= 0.25) return true
+      if (malo >= 0.15) return true // un solo cuadro claramente porno
+      if (malo + (p.Sexy || 0) * 0.5 >= 0.5) return true // muy sensual + algo de porno
+      if (malo >= 0.06 && ++sospechosos >= 3) return true // tres cuadros con indicios
     }
     return false
   }
