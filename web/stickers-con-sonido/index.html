@@ -608,12 +608,14 @@
   // Si UN solo cuadro llega al 30 % de desnudez, el video se rechaza.
   // Pensado para celulares viejos o lentos: librería compatible con navegadores sin SIMD, un cuadro a la vez, poca memoria,
   // varias fuentes de descarga, avance a la vista y la memoria se libera al terminar. Si no se puede revisar, NO se deja pasar.
-  const UMBRAL_DESNUDEZ = 0.30
+  // Umbral distinto según la parte: genitales y pecho 30 %; glúteos y ano 50 % (son los que más falsos positivos dan, por ejemplo con animales).
+  // Y hacen falta 2 cuadros sospechosos para rechazar: un cuadro raro suelto no basta (en videos de 1 o 2 cuadros se necesitan todos).
+  const UMBRAL_POR_PARTE = { 2: 0.5, 3: 0.3, 4: 0.3, 6: 0.5, 14: 0.3 }
+  const CUADROS_PARA_RECHAZAR = 2
   const ORT_FUENTES = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist', 'https://unpkg.com/onnxruntime-web@1.18.0/dist']
   const MODELO_FUENTES = ['/modelos/320n.onnx', 'https://cdn.jsdelivr.net/gh/mikelennnn/Bot@main/web/modelos/320n.onnx']
   const LADO = 320 // tamaño que espera el modelo
   // Partes expuestas que cuentan (posición en la lista de clases del modelo): glúteos, pecho femenino, genitales femeninos, ano, genitales masculinos
-  const CLASES_EXPUESTAS = new Set([2, 3, 4, 6, 14])
   const NOMBRE_PARTE = { 2: 'glúteos', 3: 'pecho', 4: 'genitales', 6: 'ano', 14: 'genitales' }
   let nudenet = null
   let videoSinColor = false // true si el video original casi no tiene color
@@ -731,6 +733,21 @@
     }
   }
 
+  // Mira la salida del modelo (d = números en fila por clase; anclas = cuadritos que revisa) y devuelve la parte expuesta más "pasada de su umbral"
+  function mejorParteExpuesta(d, anclas, clases) {
+    let razon = 0, puntos = 0, parte = null
+    for (let a = 0; a < anclas; a++) {
+      let mejor = 0, mejorPuntos = 0
+      for (let c = 0; c < clases; c++) {
+        const v = d[(4 + c) * anclas + a]
+        if (v > mejorPuntos) { mejorPuntos = v; mejor = c }
+      }
+      const umbral = UMBRAL_POR_PARTE[mejor]
+      if (umbral && mejorPuntos / umbral > razon) { razon = mejorPuntos / umbral; puntos = mejorPuntos; parte = NOMBRE_PARTE[mejor] }
+    }
+    return { marcado: razon >= 1, puntos, parte }
+  }
+
   // Puntuación de desnudez de un cuadro (0 a 1): la más alta entre las partes expuestas que detecta NudeNet
   const lienzoNudeNet = document.createElement('canvas')
   lienzoNudeNet.width = lienzoNudeNet.height = LADO
@@ -760,19 +777,11 @@
     const d = t.data
     const anclas = t.dims[2]
     const clases = t.dims[1] - 4
-    let maximo = 0, parte = null
-    for (let a = 0; a < anclas; a++) {
-      let mejor = 0, mejorPuntos = 0
-      for (let c = 0; c < clases; c++) {
-        const v = d[(4 + c) * anclas + a]
-        if (v > mejorPuntos) { mejorPuntos = v; mejor = c }
-      }
-      if (CLASES_EXPUESTAS.has(mejor) && mejorPuntos > maximo) { maximo = mejorPuntos; parte = NOMBRE_PARTE[mejor] }
-    }
-    return { puntos: maximo, parte, croma: claros > n * 0.05 ? croma / claros : null }
+    const { marcado, puntos, parte } = mejorParteExpuesta(d, anclas, clases)
+    return { marcado, puntos, parte, croma: claros > n * 0.05 ? croma / claros : null }
   }
 
-  // Si algún cuadro llega al umbral devuelve { parte, puntos, segundo } (qué detectó y dónde); si no, null. Lanza error (y NO deja pasar el video) si no se pueden sacar los cuadros
+  // Si suficientes cuadros pasan su umbral devuelve { parte, puntos, segundo, cuadros } (qué detectó y dónde); si no, null. Lanza error (y NO deja pasar el video) si no se pueden sacar los cuadros
   // o si este teléfono no logra correr el detector.
   async function esProhibido(f, opciones) {
     const cuadros = await sacarCuadros(f, opciones)
@@ -788,6 +797,8 @@
     }
     videoSinColor = false
     let sumaCroma = 0, conCroma = 0
+    const sospechosos = []
+    const necesarios = Math.min(CUADROS_PARA_RECHAZAR, cuadros.length)
     try {
       for (let i = 0; i < cuadros.length; i++) {
         mostrarEstado(`Revisando el video… ${i + 1} de ${cuadros.length}`)
@@ -801,9 +812,13 @@
           await esperar(300)
           r = await puntuarCuadro(sesion, cuadros[i])
         }
-        if (r.puntos >= UMBRAL_DESNUDEZ) {
-          console.warn('[revisión] RECHAZADO:', r.parte, (r.puntos * 100).toFixed(0) + ' %', 'en el cuadro', i + 1, 'de', cuadros.length)
-          return { parte: r.parte, puntos: r.puntos, segundo: i }
+        if (r.marcado) {
+          sospechosos.push({ parte: r.parte, puntos: r.puntos, segundo: i })
+          console.warn('[revisión] cuadro sospechoso:', r.parte, (r.puntos * 100).toFixed(0) + ' %', 'en el cuadro', i + 1, 'de', cuadros.length, `(${sospechosos.length}/${necesarios})`)
+          if (sospechosos.length >= necesarios) {
+            const peor = sospechosos.reduce((x, y) => (y.puntos > x.puntos ? y : x))
+            return { ...peor, cuadros: sospechosos.length }
+          }
         }
         if (r.croma !== null) { sumaCroma += r.croma; conCroma++ }
       }
@@ -1283,7 +1298,7 @@
       sinPorcentaje()
       const datosVideo = { inicio: tramo().desde, duracion: Number(dura.value), recorte }
       const hallazgo = await esProhibido(f, datosVideo)
-      if (hallazgo) throw new Error(`Ese video parece tener contenido prohibido (porno o desnudez). No se puede mandar. (Detectó: ${hallazgo.parte}, ${Math.round(hallazgo.puntos * 100)} % en el segundo ${hallazgo.segundo + 1})`)
+      if (hallazgo) throw new Error(`Ese video parece tener contenido prohibido (porno o desnudez). No se puede mandar. (Detectó: ${hallazgo.parte}, ${Math.round(hallazgo.puntos * 100)} % en el segundo ${hallazgo.segundo + 1}, en ${hallazgo.cuadros} ${hallazgo.cuadros === 1 ? 'cuadro' : 'cuadros'})`)
       const resultado = await hacerSticker(f, datosVideo)
 
       // Vista previa: la persona decide si lo manda o lo rehace
