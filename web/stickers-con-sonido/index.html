@@ -271,7 +271,7 @@
           <li><b>Ábrela en tu navegador.</b> Si entraste desde TikTok, toca los <b>3 puntitos</b> de arriba y elige <b>"Abrir en el navegador"</b> (Chrome, Safari…). Dentro de TikTok la página puede no funcionar.</li>
           <li><b>Sigue el canal</b> con el botón verde de arriba: <b>ahí llegan los stickers</b>.</li>
           <li>Toca <b>"Elige un video"</b> y escoge uno de tu galería.</li>
-          <li><b>Recorta:</b> mueve el cuadro a la parte que quieres que se vea (o usa Auto, Cuadro o Todo) y elige desde dónde empieza y cuánto dura (hasta 20 segundos). <b>Para buena calidad, que dure máximo 10 segundos</b> (menos de 10 s sale a 20 fps; de 10 s en adelante, a 10 fps).</li>
+          <li><b>Recorta:</b> mueve el cuadro a la parte que quieres que se vea (o usa Auto, Cuadro o Todo) y elige desde dónde empieza y cuánto dura (hasta 20 segundos; en iPhone, hasta 10). <b>Para buena calidad, que dure máximo 10 segundos</b> (menos de 10 s sale a 20 fps; de 10 s en adelante, a 10 fps).</li>
           <li>Toca <b>"Crear sticker"</b>. <b>Tu propio celular</b> hace el sticker con sonido; no te salgas de la página mientras lo hace.</li>
           <li>Verás una <b>vista previa como en WhatsApp</b>: toca el sticker para oírlo. Si te gusta, toca <b>"Enviar al canal"</b>; si no, <b>"Rehacer"</b>.</li>
           <li>El bot lo publica en el canal en <b>1 a 5 minutos</b>. Si dejas la página abierta (aunque cambies de app), <b>te avisamos con una notificación</b> cuando ya esté.</li>
@@ -434,6 +434,7 @@
   let ffmpegUsado = false // ya se usó para procesar algo
   let ffmpegRoto = false // un intento falló: el siguiente debe empezar con uno nuevo
   // iPhone/iPad: Safari da poca memoria a WebAssembly, así que cada sticker empieza con un convertidor limpio
+  const MAX_SEGUNDOS_IOS = 10 // en iPhone/iPad los videos de 20 s se quedaban sin memoria al comprimir (todos los fallos eran de 20 s)
   const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   // Apaga el convertidor (libera toda su memoria). Tras un fallo de WebAssembly el convertidor queda dañado y los reintentos fallaban al instante.
   function reiniciarConversor(motivo) {
@@ -639,6 +640,7 @@
     const nav = /SamsungBrowser/i.test(u) ? 'samsung' : /Firefox|FxiOS/i.test(u) ? 'firefox' : /Edg/i.test(u) ? 'edge' : /OPR|Opera/i.test(u) ? 'opera' : /CriOS|Chrome/i.test(u) ? 'chrome' : /Safari/i.test(u) ? 'safari' : 'otro'
     return so + '-' + nav
   }
+  const infoDelVideo = () => `${vista.videoWidth || '?'}x${vista.videoHeight || '?'} ${videoElegido ? Math.round(videoElegido.size / 1048576) : '?'}MB ${Number(dura.value).toFixed(0)}s`
   function reportar(tipo, detalle = '') {
     try {
       fetch(API + '/api/evento', {
@@ -662,10 +664,12 @@
   // Si UN solo cuadro llega al 30 % de desnudez, el video se rechaza.
   // Pensado para celulares viejos o lentos: librería compatible con navegadores sin SIMD, un cuadro a la vez, poca memoria,
   // varias fuentes de descarga, avance a la vista y la memoria se libera al terminar. Si no se puede revisar, NO se deja pasar.
-  // Umbral distinto según la parte: genitales 30 %; glúteos y ano 50 %; pecho 75 % (un video de gatitos blancos llegó a 61 % de "pecho"). Son las partes que más falsos positivos dan con animales.
+  // Umbral distinto según la parte: genitales 30 %; glúteos y ano 40 %; pecho 65 % (un video de gatitos blancos llegó a 61 % de "pecho"). Son las partes que más falsos positivos dan con animales.
   // Y hacen falta 2 cuadros sospechosos para rechazar: un cuadro raro suelto no basta (en videos de 1 o 2 cuadros se necesitan todos).
-  const UMBRAL_POR_PARTE = { 2: 0.5, 3: 0.75, 4: 0.3, 6: 0.5, 14: 0.3 }
+  const UMBRAL_POR_PARTE = { 2: 0.4, 3: 0.65, 4: 0.3, 6: 0.4, 14: 0.3 }
   const CUADROS_PARA_RECHAZAR = 2
+  // Excepción: UN solo cuadro con esta confianza (o más) en cualquier parte expuesta rechaza el video, aunque los demás cuadros salgan limpios
+  const ALTA_CONFIANZA = 0.75
   const ORT_FUENTES = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist', 'https://unpkg.com/onnxruntime-web@1.18.0/dist']
   const MODELO_FUENTES = ['/modelos/320n.onnx', 'https://cdn.jsdelivr.net/gh/mikelennnn/Bot@main/web/modelos/320n.onnx']
   const LADO = 320 // tamaño que espera el modelo
@@ -673,6 +677,7 @@
   const NOMBRE_PARTE = { 2: 'glúteos', 3: 'pecho', 4: 'genitales', 6: 'ano', 14: 'genitales' }
   let nudenet = null
   let videoSinColor = false // true si el video original casi no tiene color
+  let peorCuadro = null // del último video revisado: el cuadro que más se acercó a ser rechazado
   const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms))
   const cargarScript = (src) => new Promise((ok, mal) => {
     const el = document.createElement('script')
@@ -797,6 +802,7 @@
   // Mira la salida del modelo (d = números en fila por clase; anclas = cuadritos que revisa) y devuelve la parte expuesta más "pasada de su umbral"
   function mejorParteExpuesta(d, anclas, clases) {
     let razon = 0, puntos = 0, parte = null
+    let maxPuntos = 0, maxParte = null // la puntuación más alta de cualquier parte expuesta (para la excepción de alta confianza)
     for (let a = 0; a < anclas; a++) {
       let mejor = 0, mejorPuntos = 0
       for (let c = 0; c < clases; c++) {
@@ -804,9 +810,10 @@
         if (v > mejorPuntos) { mejorPuntos = v; mejor = c }
       }
       const umbral = UMBRAL_POR_PARTE[mejor]
+      if (umbral && mejorPuntos > maxPuntos) { maxPuntos = mejorPuntos; maxParte = NOMBRE_PARTE[mejor] }
       if (umbral && mejorPuntos / umbral > razon) { razon = mejorPuntos / umbral; puntos = mejorPuntos; parte = NOMBRE_PARTE[mejor] }
     }
-    return { marcado: razon >= 1, puntos, parte }
+    return { marcado: razon >= 1, puntos, parte, razon, alta: maxPuntos >= ALTA_CONFIANZA, altaParte: maxParte, altaPuntos: maxPuntos }
   }
 
   // Puntuación de desnudez de un cuadro (0 a 1): la más alta entre las partes expuestas que detecta NudeNet
@@ -838,8 +845,8 @@
     const d = t.data
     const anclas = t.dims[2]
     const clases = t.dims[1] - 4
-    const { marcado, puntos, parte } = mejorParteExpuesta(d, anclas, clases)
-    return { marcado, puntos, parte, croma: claros > n * 0.05 ? croma / claros : null }
+    const { marcado, puntos, parte, razon, alta, altaParte, altaPuntos } = mejorParteExpuesta(d, anclas, clases)
+    return { marcado, puntos, parte, razon, alta, altaParte, altaPuntos, croma: claros > n * 0.05 ? croma / claros : null }
   }
 
   // Si suficientes cuadros pasan su umbral devuelve { parte, puntos, segundo, cuadros } (qué detectó y dónde); si no, null. Lanza error (y NO deja pasar el video) si no se pueden sacar los cuadros
@@ -860,6 +867,8 @@
     let sumaCroma = 0, conCroma = 0
     const sospechosos = []
     let nivelRecuperacion = 0
+    let peor = { razon: 0, parte: null, puntos: 0 } // el cuadro que más se acercó al umbral (para avisar de los casi rechazados)
+    peorCuadro = null
     const necesarios = Math.min(CUADROS_PARA_RECHAZAR, cuadros.length)
     try {
       for (let i = 0; i < cuadros.length; i++) {
@@ -880,6 +889,11 @@
             mostrarEstado(`Revisando el video… ${i + 1} de ${cuadros.length}`)
           }
         }
+        if (r.alta) { // un solo cuadro muy claro basta
+          console.warn('[revisión] RECHAZADO por alta confianza:', r.altaParte, (r.altaPuntos * 100).toFixed(0) + ' %', 'en el cuadro', i + 1, 'de', cuadros.length)
+          return { parte: r.altaParte, puntos: r.altaPuntos, segundo: i, cuadros: 1 }
+        }
+        if (r.razon > peor.razon) peor = { razon: r.razon, parte: r.parte, puntos: r.puntos }
         if (r.marcado) {
           sospechosos.push({ parte: r.parte, puntos: r.puntos, segundo: i })
           console.warn('[revisión] cuadro sospechoso:', r.parte, (r.puntos * 100).toFixed(0) + ' %', 'en el cuadro', i + 1, 'de', cuadros.length, `(${sospechosos.length}/${necesarios})`)
@@ -892,6 +906,7 @@
       }
       // Casi sin color en todos los cuadros: el video original ya es blanco y negro (se avisa en la vista previa)
       const cromaMedio = conCroma ? sumaCroma / conCroma : null
+      peorCuadro = { ...peor, sospechosos: sospechosos.length }
       videoSinColor = cromaMedio !== null && cromaMedio < 5
       console.info('[revisión] color medio de los cuadros:', cromaMedio === null ? 'sin datos' : cromaMedio.toFixed(1) + ' de 255', videoSinColor ? '(video en blanco y negro)' : '')
       return null
@@ -1250,13 +1265,16 @@
     const total = vista.duration || 0
     inicio.max = Math.max(0, total - 0.5).toFixed(1)
     const ini = Math.min(Number(inicio.value), Number(inicio.max))
-    const maxDura = Math.max(0.5, Math.min(maxSegundos, total - ini))
+    const tope = esIOS ? Math.min(maxSegundos, MAX_SEGUNDOS_IOS) : maxSegundos
+    const maxDura = Math.max(0.5, Math.min(tope, total - ini))
     dura.max = maxDura.toFixed(1)
     dura.min = Math.min(1, maxDura).toFixed(1)
     if (Number(dura.value) > maxDura) dura.value = maxDura.toFixed(1)
     $('tInicio').textContent = ini.toFixed(1) + ' s'
     $('tDura').textContent = Number(dura.value).toFixed(1) + ' s'
-    $('tipFps').innerHTML = Number(dura.value) < SEGUNDOS_FLUIDOS
+    $('tipFps').innerHTML = esIOS
+      ? '📱 En iPhone el máximo es <b>10 segundos</b> (más largo, el teléfono se queda sin memoria). Menos de 10 s sale a <b>20 fps</b>.'
+      : Number(dura.value) < SEGUNDOS_FLUIDOS
       ? '✨ Menos de 10 s: sale a <b>20 fps</b>, bien fluido.'
       : '⚠️ Si quieres <b>buena calidad</b>, que el video dure <b>máximo 10 segundos</b>. Con 10 s o más sale a 10 fps y se ve peor.'
   }
@@ -1339,16 +1357,18 @@
 
   enviar.addEventListener('click', async () => {
     const f = videoElegido
-    if (!f) return
-    await info()
+    if (!f || trabajando) return // si ya hay un intento en marcha, los toques repetidos no hacen nada
+    trabajando = true // desde el primer toque: dos o tres toques seguidos arrancaban varios intentos a la vez y se estorbaban entre sí
+    enviar.disabled = true
+    let yaReportado = false // para no avisar dos veces del mismo rechazo
+    try { await info() } catch (e) {}
     if (pendiente) {
       mostrarEstado('⏳ Ya tienes un sticker en la fila. Espera a que se mande para hacer otro', 'error')
+      trabajando = false
+      enviar.disabled = !(conectado && videoElegido)
       return
     }
     $('listo').style.display = 'none'
-    trabajando = true
-    let yaReportado = false // para no avisar dos veces del mismo rechazo
-    enviar.disabled = true
     archivo.disabled = true
     aviso.style.display = 'block'
     barra.style.display = 'block'
@@ -1382,7 +1402,8 @@
       }
       if (hallazgo) throw new Error(`Ese video parece tener contenido prohibido (porno o desnudez). No se puede mandar. (Detectó: ${hallazgo.parte}, ${Math.round(hallazgo.puntos * 100)} % en el segundo ${hallazgo.segundo + 1}, en ${hallazgo.cuadros} ${hallazgo.cuadros === 1 ? 'cuadro' : 'cuadros'})`)
       const resultado = await hacerSticker(f, datosVideo)
-      reportar('creado')
+      // Si el video pasó pero estuvo cerca de ser rechazado, se anota (para afinar los umbrales con datos reales)
+      reportar('creado', peorCuadro && peorCuadro.razon >= 0.8 ? `CERCA ${peorCuadro.parte} ${Math.round(peorCuadro.puntos * 100)}% (${peorCuadro.sospechosos} sospechosos) / ${infoDelVideo()}` : '')
 
       // Vista previa: la persona decide si lo manda o lo rehace
       trabajando = false
@@ -1420,7 +1441,7 @@
       if (!yaReportado) {
         // En qué paso falló y con qué video (solo números: resolución, MB y segundos), para poder diagnosticar
         const etapa = (estado.textContent || '').replace(/…/g, '').replace(/\s+/g, ' ').trim().slice(0, 36)
-        const infoVideo = `${vista.videoWidth || '?'}x${vista.videoHeight || '?'} ${videoElegido ? Math.round(videoElegido.size / 1048576) : '?'}MB ${Number(dura.value).toFixed(0)}s`
+        const infoVideo = infoDelVideo()
         const motivo = (msg.match(/\(Detalle: (.*)\)\s*$/)?.[1] || msg).slice(0, 110) // del error del detector solo el "Detalle", que es lo útil
         reportar(tipoDeError(msg), `en: ${etapa} / ${infoVideo} / ${motivo}`)
         ffmpegRoto = true // tras cualquier fallo, el siguiente intento empieza con el convertidor nuevo
