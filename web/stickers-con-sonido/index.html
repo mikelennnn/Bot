@@ -482,11 +482,21 @@
   // Primero se activa la transparencia (yuva420p) y luego se rellena: al revés, el relleno sale negro
   const RELLENO = 'format=yuva420p,pad=512:512:-1:-1:color=0x00000000'
 
+  // Copia el video a la memoria de ffmpeg y devuelve su ruta (y cómo soltarlo). Se probó leerlo directo del archivo (WORKERFS) pero
+  // falló con archivos muy grandes y no ayudaba con los normales (hasta ~50 MB), así que se dejó la copia de siempre.
+  async function abrirVideo(f) {
+    const ruta = 'entrada' + (f.name.match(/\.\w+$/)?.[0] || '.mp4').toLowerCase()
+    await ffmpeg.writeFile(ruta, new Uint8Array(await f.arrayBuffer()))
+    return { ruta, soltar: () => ffmpeg.deleteFile(ruta).catch(() => {}) }
+  }
+
   // Comprime a WebP animado desde los fotogramas ya preparados (no vuelve a leer el video)
-  async function comprimir({ desde = 0, segundos, calidad, salida, fps = 0, base = 0 }) {
+  async function comprimir({ desde = 0, segundos, calidad, salida, fps = 0, base = 0, reduccion = 1 }) {
     const codigo = await ffmpeg.exec([
       ...(desde > 0 ? ['-ss', desde.toFixed(2)] : []), ...(segundos ? ['-t', String(segundos)] : []), '-i', 'fotogramas.nut',
-      '-vf', fps && fps < base ? `fps=${fps},${RELLENO}` : RELLENO, // si piden menos fps que los del archivo preparado, se reduce aquí
+      // Si piden menos fps que los del archivo preparado, se reduce aquí. 'reduccion' < 1: se achica la imagen y se vuelve a su tamaño (menos detalle = pesa menos)
+      '-vf', (fps && fps < base ? `fps=${fps},` : '') +
+        (reduccion < 1 ? `scale=trunc(iw*${reduccion}/2)*2:trunc(ih*${reduccion}/2)*2:flags=area,scale=trunc(iw/${reduccion}/2)*2:trunc(ih/${reduccion}/2)*2:flags=bicubic,` : '') + RELLENO,
       '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', String(calidad), '-compression_level', '2', '-loop', '0', salida
     ])
     if (codigo !== 0) throw new Error('No se pudo hacer el sticker')
@@ -499,8 +509,8 @@
   async function hacerSticker(f, { inicio, duracion, recorte }) {
     const corte = ['-ss', inicio.toFixed(2), '-t', duracion.toFixed(2)]
     const fps = fpsPara(duracion)
-    const nombre = 'entrada' + (f.name.match(/\.\w+$/)?.[0] || '.mp4')
-    await ffmpeg.writeFile(nombre, new Uint8Array(await f.arrayBuffer()))
+    const video = await abrirVideo(f)
+    const nombre = video.ruta
 
     // 1) Audio (si el video no tiene sonido, el sticker va sin audio)
     mostrarEstado('Sacando el sonido…')
@@ -526,7 +536,7 @@
     } finally {
       ffmpeg.off('progress', alProgresar)
     }
-    await ffmpeg.deleteFile(nombre).catch(() => {}) // libera memoria: ya no hace falta el video
+    await video.soltar() // ya no hace falta el video
     if (codigo !== 0) throw new Error('No se pudo leer ese video')
 
     // 3) Calibración con 3 pedacitos (principio, mitad y final) para que el cálculo valga para todo el video
@@ -541,33 +551,36 @@
     const porSegundo = pesoTotal / (puntos.length * largo)
 
     // 4) y 5) Los fps están fijos (según la duración): se elige la mejor calidad que quepa en 1 MB.
-    // Solo si NI con la calidad más baja cabe (video muy pesado) se bajan los fps a 10 y luego a 8, para no dejar el sticker sin hacer.
-    const intentosFps = [...new Set([fps, ...(fps > 10 ? [10] : []), 8])]
+    // Si NI con la calidad más baja cabe (video muy pesado), se prueba achicar un poco el detalle de la imagen (75 %, luego 50 %)
+    // conservando los fps; solo como último recurso se bajan los fps a 10 y luego a 8. Así la persona no se queda sin sticker.
+    const combinaciones = [{ f: fps, red: 1 }, { f: fps, red: 0.75 }, { f: fps, red: 0.5 }, ...(fps > 10 ? [{ f: 10, red: 0.5 }] : []), { f: 8, red: 0.5 }]
     let sticker = null
     let intentos = 0
-    let usados = fps
-    for (const fpsProbar of intentosFps) {
-      usados = fpsProbar
-      let indice = mejorCalidad(porSegundo * (fpsProbar / fps) * duracion)
+    for (let c = 0; c < combinaciones.length; c++) {
+      const { f: fpsProbar, red } = combinaciones[c]
+      // La primera vez se parte de la calidad estimada; las siguientes, de calidad 40 (la prueba salta sola a la que quepa)
+      let indice = c === 0 ? mejorCalidad(porSegundo * duracion) : 2
       if (indice < 0) indice = PESO_RELATIVO.length - 1
       for (let i = indice; i < PESO_RELATIVO.length; i++) {
         intentos++
         mostrarEstado(intentos === 1 ? 'Haciendo el sticker…' : 'Ajustando el peso del sticker…')
-        sticker = await comprimir({ calidad: PESO_RELATIVO[i][0], salida: 'sticker.webp', fps: fpsProbar, base: fps })
+        sticker = await comprimir({ calidad: PESO_RELATIVO[i][0], salida: 'sticker.webp', fps: fpsProbar, base: fps, reduccion: red })
         if (sticker.length <= MAX_BYTES) {
-          console.info(`[sticker] ${fpsProbar} fps, calidad ${PESO_RELATIVO[i][0]}, ${intentos} intento(s), ${Math.round(sticker.length / 1024)} KB`)
+          console.info(`[sticker] ${fpsProbar} fps, calidad ${PESO_RELATIVO[i][0]}${red < 1 ? ', detalle al ' + red * 100 + ' %' : ''}, ${intentos} intento(s), ${Math.round(sticker.length / 1024)} KB`)
           break
         }
         // Si se pasó, salta a la calidad que debería caber según lo que pesó de verdad
         const necesario = (MAX_BYTES * 0.9) / sticker.length * PESO_RELATIVO[i][1]
         const siguiente = PESO_RELATIVO.findIndex(([, r]) => r <= necesario)
-        if (siguiente > i) i = siguiente - 1
+        if (siguiente < 0) {
+          if (i < PESO_RELATIVO.length - 1) i = PESO_RELATIVO.length - 2 // según lo medido ninguna calidad alcanza: va directo a la más baja (la siguiente vuelta)
+        } else if (siguiente > i) i = siguiente - 1
       }
       if (sticker.length <= MAX_BYTES) break
     }
     if (sticker.length > MAX_BYTES) throw new Error('Ese video es demasiado pesado para hacer el sticker. Prueba con un pedazo más corto.')
 
-    for (const n of [nombre, 'fotogramas.nut', 'muestra.webp', 'sticker.webp', 'audio.ogg']) await ffmpeg.deleteFile(n).catch(() => {})
+    for (const n of ['fotogramas.nut', 'muestra.webp', 'sticker.webp', 'audio.ogg']) await ffmpeg.deleteFile(n).catch(() => {})
     return { sticker, audio, segundos: duracion }
   }
 
@@ -733,12 +746,11 @@
   async function sacarCuadros(f, { inicio, duracion, recorte }) {
     const cuantos = Math.max(1, Math.ceil(duracion - 0.01)) // 5 s → 5 cuadros, 10 s → 10, 20 s → 20
     // PNG y no JPEG: el codificador JPEG de ffmpeg.wasm se cuelga con algunos videos (por ejemplo, de pocos fps)
-    const nombre = 'revision' + (f.name.match(/\.\w+$/)?.[0] || '.mp4')
     const archivoCuadro = (i) => `cuadro_${String(i).padStart(3, '0')}.png`
-    await ffmpeg.writeFile(nombre, new Uint8Array(await f.arrayBuffer()))
+    const video = await abrirVideo(f)
     const cuadros = []
     try {
-      const codigo = await ffmpeg.exec(['-ss', inicio.toFixed(2), '-t', duracion.toFixed(2), '-i', nombre, '-an',
+      const codigo = await ffmpeg.exec(['-ss', inicio.toFixed(2), '-t', duracion.toFixed(2), '-i', video.ruta, '-an',
         '-vf', `${cortar(recorte)},fps=1,scale=480:480:force_original_aspect_ratio=decrease`,
         '-frames:v', String(cuantos), 'cuadro_%03d.png'])
       if (codigo !== 0) throw new Error('No se pudo leer ese video')
@@ -747,7 +759,7 @@
       }
     } finally {
       for (let i = 1; i <= cuantos; i++) await ffmpeg.deleteFile(archivoCuadro(i)).catch(() => {})
-      await ffmpeg.deleteFile(nombre).catch(() => {})
+      await video.soltar()
     }
     if (!cuadros.length) throw new Error('No se pudo leer ese video')
     return cuadros
