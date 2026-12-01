@@ -635,14 +635,15 @@
 
   async function sacarCuadros(f, { inicio, duracion, recorte }) {
     const cuantos = Math.max(1, Math.ceil(duracion - 0.01)) // 5 s → 5 cuadros, 10 s → 10, 20 s → 20
+    // PNG y no JPEG: el codificador JPEG de ffmpeg.wasm se cuelga con algunos videos (por ejemplo, de pocos fps)
     const nombre = 'revision' + (f.name.match(/\.\w+$/)?.[0] || '.mp4')
-    const archivoCuadro = (i) => `cuadro_${String(i).padStart(3, '0')}.jpg`
+    const archivoCuadro = (i) => `cuadro_${String(i).padStart(3, '0')}.png`
     await ffmpeg.writeFile(nombre, new Uint8Array(await f.arrayBuffer()))
     const cuadros = []
     try {
       const codigo = await ffmpeg.exec(['-ss', inicio.toFixed(2), '-t', duracion.toFixed(2), '-i', nombre, '-an',
         '-vf', `${cortar(recorte)},fps=1,scale=480:480:force_original_aspect_ratio=decrease`,
-        '-frames:v', String(cuantos), '-q:v', '4', 'cuadro_%03d.jpg'])
+        '-frames:v', String(cuantos), 'cuadro_%03d.png'])
       if (codigo !== 0) throw new Error('No se pudo leer ese video')
       for (let i = 1; i <= cuantos; i++) {
         try { cuadros.push(await ffmpeg.readFile(archivoCuadro(i))) } catch (e) { break }
@@ -658,8 +659,8 @@
   // Puntuación de desnudez de un cuadro (0 a 1): la más alta entre las partes expuestas que detecta NudeNet
   const lienzoNudeNet = document.createElement('canvas')
   lienzoNudeNet.width = lienzoNudeNet.height = LADO
-  async function puntuarCuadro(sesion, jpeg) {
-    const img = await createImageBitmap(new Blob([jpeg], { type: 'image/jpeg' }))
+  async function puntuarCuadro(sesion, cuadroPng) {
+    const img = await createImageBitmap(new Blob([cuadroPng], { type: 'image/png' }))
     const ctx = lienzoNudeNet.getContext('2d', { willReadFrequently: true })
     ctx.fillStyle = '#000' // el modelo espera la imagen cuadrada: se rellena de negro abajo/derecha (igual que NudeNet)
     ctx.fillRect(0, 0, LADO, LADO)
