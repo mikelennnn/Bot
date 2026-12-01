@@ -608,9 +608,9 @@
   // Si UN solo cuadro llega al 30 % de desnudez, el video se rechaza.
   // Pensado para celulares viejos o lentos: librería compatible con navegadores sin SIMD, un cuadro a la vez, poca memoria,
   // varias fuentes de descarga, avance a la vista y la memoria se libera al terminar. Si no se puede revisar, NO se deja pasar.
-  // Umbral distinto según la parte: genitales y pecho 30 %; glúteos y ano 50 % (son los que más falsos positivos dan, por ejemplo con animales).
+  // Umbral distinto según la parte: genitales 30 %; glúteos y ano 50 %; pecho 75 % (un video de gatitos blancos llegó a 61 % de "pecho"). Son las partes que más falsos positivos dan con animales.
   // Y hacen falta 2 cuadros sospechosos para rechazar: un cuadro raro suelto no basta (en videos de 1 o 2 cuadros se necesitan todos).
-  const UMBRAL_POR_PARTE = { 2: 0.5, 3: 0.3, 4: 0.3, 6: 0.5, 14: 0.3 }
+  const UMBRAL_POR_PARTE = { 2: 0.5, 3: 0.75, 4: 0.3, 6: 0.5, 14: 0.3 }
   const CUADROS_PARA_RECHAZAR = 2
   const ORT_FUENTES = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist', 'https://unpkg.com/onnxruntime-web@1.18.0/dist']
   const MODELO_FUENTES = ['/modelos/320n.onnx', 'https://cdn.jsdelivr.net/gh/mikelennnn/Bot@main/web/modelos/320n.onnx']
