@@ -614,6 +614,7 @@
   const LADO = 320 // tamaño que espera el modelo
   // Partes expuestas que cuentan (posición en la lista de clases del modelo): glúteos, pecho femenino, genitales femeninos, ano, genitales masculinos
   const CLASES_EXPUESTAS = new Set([2, 3, 4, 6, 14])
+  const NOMBRE_PARTE = { 2: 'glúteos', 3: 'pecho', 4: 'genitales', 6: 'ano', 14: 'genitales' }
   let nudenet = null
   let videoSinColor = false // true si el video original casi no tiene color
   const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms))
@@ -759,19 +760,19 @@
     const d = t.data
     const anclas = t.dims[2]
     const clases = t.dims[1] - 4
-    let maximo = 0
+    let maximo = 0, parte = null
     for (let a = 0; a < anclas; a++) {
       let mejor = 0, mejorPuntos = 0
       for (let c = 0; c < clases; c++) {
         const v = d[(4 + c) * anclas + a]
         if (v > mejorPuntos) { mejorPuntos = v; mejor = c }
       }
-      if (CLASES_EXPUESTAS.has(mejor) && mejorPuntos > maximo) maximo = mejorPuntos
+      if (CLASES_EXPUESTAS.has(mejor) && mejorPuntos > maximo) { maximo = mejorPuntos; parte = NOMBRE_PARTE[mejor] }
     }
-    return { puntos: maximo, croma: claros > n * 0.05 ? croma / claros : null }
+    return { puntos: maximo, parte, croma: claros > n * 0.05 ? croma / claros : null }
   }
 
-  // true si algún cuadro llega al umbral. Lanza error (y NO deja pasar el video) si no se pueden sacar los cuadros
+  // Si algún cuadro llega al umbral devuelve { parte, puntos, segundo } (qué detectó y dónde); si no, null. Lanza error (y NO deja pasar el video) si no se pueden sacar los cuadros
   // o si este teléfono no logra correr el detector.
   async function esProhibido(f, opciones) {
     const cuadros = await sacarCuadros(f, opciones)
@@ -800,14 +801,17 @@
           await esperar(300)
           r = await puntuarCuadro(sesion, cuadros[i])
         }
-        if (r.puntos >= UMBRAL_DESNUDEZ) return true
+        if (r.puntos >= UMBRAL_DESNUDEZ) {
+          console.warn('[revisión] RECHAZADO:', r.parte, (r.puntos * 100).toFixed(0) + ' %', 'en el cuadro', i + 1, 'de', cuadros.length)
+          return { parte: r.parte, puntos: r.puntos, segundo: i }
+        }
         if (r.croma !== null) { sumaCroma += r.croma; conCroma++ }
       }
       // Casi sin color en todos los cuadros: el video original ya es blanco y negro (se avisa en la vista previa)
       const cromaMedio = conCroma ? sumaCroma / conCroma : null
       videoSinColor = cromaMedio !== null && cromaMedio < 5
       console.info('[revisión] color medio de los cuadros:', cromaMedio === null ? 'sin datos' : cromaMedio.toFixed(1) + ' de 255', videoSinColor ? '(video en blanco y negro)' : '')
-      return false
+      return null
     } catch (e) {
       console.warn('[revisión] falló al revisar', e)
       throw new Error('Tu teléfono no pudo revisar el video. Cierra otras apps y vuelve a intentar.')
@@ -1278,7 +1282,8 @@
       mostrarEstado('Revisando el video…')
       sinPorcentaje()
       const datosVideo = { inicio: tramo().desde, duracion: Number(dura.value), recorte }
-      if (await esProhibido(f, datosVideo)) throw new Error('Ese video parece tener contenido prohibido (porno o desnudez). No se puede mandar.')
+      const hallazgo = await esProhibido(f, datosVideo)
+      if (hallazgo) throw new Error(`Ese video parece tener contenido prohibido (porno o desnudez). No se puede mandar. (Detectó: ${hallazgo.parte}, ${Math.round(hallazgo.puntos * 100)} % en el segundo ${hallazgo.segundo + 1})`)
       const resultado = await hacerSticker(f, datosVideo)
 
       // Vista previa: la persona decide si lo manda o lo rehace
