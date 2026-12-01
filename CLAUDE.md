@@ -7,23 +7,20 @@
 ## 0. ESTADO ACTUAL (1 dic 2026)
 
 ### 0.1 Ahora mismo
-- **La página de stickers está FUERA DE SERVICIO y el bot en PAUSA** (`PAUSADO=true` en `lib/web.js`, `FUERA_DE_SERVICIO=true` en `web/stickers-con-sonido/index.html`). Muestra "Fuera de servicio · Volvemos en HH:MM:SS" (cuenta regresiva hasta `VOLVEMOS`, constante del script de esa página, en UTC; hoy ya pasó, así que dice "Volvemos en unos momentos"). Al tocar "Elige un video" sale el aviso con el botón del canal.
-- **⚠️ SE ABRE SOLO CUANDO EL DUEÑO LO DIGA.** Nunca abrir sola ni por un recordatorio. Para abrir: `PAUSADO=false` y `FUERA_DE_SERVICIO=false` en **un solo push** a `main`. Para cerrar: ambos a `true` (la fila guardada sigue saliendo). Contador nuevo: cambiar `VOLVEMOS`.
-- **Suga nueva (1 dic):** se configuró el borrador en la cuenta nueva (ver §0.4): `NUMERO=522941992629`, `SESION_DIR=/data/sesion_erzabot_mx2`, volumen `/data` 1 GB, HTTPS 8080, memoria 256 MiB. **Falta que el dueño dé Deploy** (no confirmado).
-- **El bot NO está vinculado a WhatsApp.** Tras el Deploy pedirá código de vinculación (se repite cada ~3 min si no se usa). El +52 294 199 2629 ya fue desconectado/baneado antes: que el dueño confirme que su WhatsApp abre normal.
+- **La página de stickers está ABIERTA desde el 1 dic** (`PAUSADO=false` en `lib/web.js`, `FUERA_DE_SERVICIO=false` en la página; la constante `BOT` ya apunta a la Suga nueva). Para cerrar otra vez: ambos a `true` en **un solo push** a `main` (la fila guardada sigue saliendo); contador: cambiar `VOLVEMOS` (UTC). Al cerrar sale "Fuera de servicio · Volvemos en HH:MM:SS" y, al tocar "Elige un video", el aviso con el botón del canal. **Ya no abrir/cerrar sola ni por recordatorio: solo cuando el dueño lo diga.**
+- **Suga nueva (1 dic):** se configuró el borrador en la cuenta nueva (ver §0.4): `NUMERO=522941992629`, `SESION_DIR=/data/sesion_erzabot_mx2`, volumen `/data` 1 GB, HTTPS 8080, memoria 256 MiB. El dueño ya dio Deploy (1 dic) y el bot se vinculó.
+- **El bot SÍ está vinculado** (+52 294 199 2629, 1 dic 17:47 UTC). Ese número ya fue desconectado/baneado antes. **Pendiente: que sea ADMINISTRADOR del canal** (al arrancar el log dijo "NO es administrador"; sin eso los stickers se descartan con error 401). Si hay que revincular, el código sale en los logs cada ~3 min.
 - **Después del Deploy:** pasarle el código más reciente (`get_logs` con `q: "código de vinculación"`; caduca en ~3 min, dárselo cuando él ya esté en Dispositivos vinculados → Vincular con número de teléfono). Confirmar `✅ Bot conectado` y `canal 1 de stickers listo`. El número del bot tiene que ser **ADMINISTRADOR del canal de stickers**: si no, error **401** y los stickers se descartan (el aviso "NO es administrador" es REAL).
 - **Canal de stickers actual:** `0029Vb9MyVDB4hdIr38qm61Y` ("〔💜 Zazzu | Stickers 2 💜〕") en `lib/web.js` (`CANAL_INVITACION`), los 3 `href` de la página de stickers, `comandos/main/menu.js` y `ping.js`. Ya cerraron/banearon varios canales.
 - **Canal GENERAL de Zazzu** (novedades; NO es el de stickers, el bot no lo usa): `https://whatsapp.com/channel/0029Vb9LZ2oI7Be6h4ymOw3V` (botón verde del inicio y página de contacto). Su descripción lleva el link del canal de stickers y `https://soyzazzu.vercel.app/`: si cambia el canal de stickers, avisarle que la actualice.
 - **Fila:** para vaciarla a propósito, cambia el texto de `TANDA_FILA` en `lib/web.js` (hoy `'2026-11-30b'`) y haz push.
 
 ### 0.2 Pendientes (en orden)
-1. **Cambiar la constante `BOT`** en `web/stickers-con-sonido/index.html` a la URL de la Suga nueva (`https://xt6l4ie7no4k-production-fisvgpy4.us-central1.suga.run`). Ya se le propuso al dueño; **esperando su sí**. Sin esto la página habla con el bot viejo.
-2. Deploy del dueño → vincular → hacerlo admin del canal → confirmar en logs.
-3. **`#menu` y `#ping` todavía dicen "ErzaBot" y usan ♦️**: propuesta mostrada, **esperando su sí**: pie `© Mikelennn\n© Zazzu`, botón `💜 CANAL`, título `〔 💜 𝐌𝐀𝐈𝐍 〕`. Subirlo junto con otro push (cada push reinicia el bot).
-4. Correo de contacto sigue `erzabotmd@gmail.com` (`web/contacto/index.html`): cambiar cuando el dueño cree uno de Zazzu.
-5. Abrir la página **cuando el dueño diga**.
-6. Dominio propio `soyzazzu.com` (libre por DNS el 30 nov; `zazzu.com`/`zazzu.app` ocupados) + Vercel Pro para monetizar. `stickers-con-sonido.vercel.app` se queda igual (está en TikTok y en stickers viejos).
-7. Más herramientas en el inicio (§8).
+1. Confirmar en logs que el bot es admin del canal y que salen stickers (`[canal 1] últimos 30 s`).
+2. **`#menu` y `#ping` todavía dicen "ErzaBot" y usan ♦️**: propuesta mostrada, **esperando su sí**: pie `© Mikelennn\n© Zazzu`, botón `💜 CANAL`, título `〔 💜 𝐌𝐀𝐈𝐍 〕`. Subirlo junto con otro push (cada push reinicia el bot).
+3. Correo de contacto sigue `erzabotmd@gmail.com` (`web/contacto/index.html`): cambiar cuando el dueño cree uno de Zazzu.
+4. Dominio propio `soyzazzu.com` (libre por DNS el 30 nov; `zazzu.com`/`zazzu.app` ocupados) + Vercel Pro para monetizar. `stickers-con-sonido.vercel.app` se queda igual (está en TikTok y en stickers viejos).
+5. Más herramientas en el inicio (§8).
 
 ### 0.3 Marca y estructura de la web
 - **Marca "Zazzu"** (se dice "sá-su"). Mascota morada con audífonos; `web/logo.png`, íconos `web/icon-192.png`/`icon-512.png`; colores morado #8f2cff, rosa #ff4fc3, amarillo #ffd23f.

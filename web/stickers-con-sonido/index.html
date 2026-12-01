@@ -338,7 +338,7 @@
 <script type="module">
   const $ = (id) => document.getElementById(id)
   // La página puede estar en Vercel o en el propio bot: los stickers siempre van al bot
-  const BOT = 'https://jkwpsw8seppd-production-8cq97vw7.us-central1.suga.run'
+  const BOT = 'https://xt6l4ie7no4k-production-fisvgpy4.us-central1.suga.run'
   const API = location.origin === BOT ? '' : BOT
   // Página prioritaria: la sirve el bot en /vip/<clave>; sus stickers pasan primero y van a este número
   const VIP = location.origin === BOT && location.pathname.startsWith('/vip/')
@@ -350,7 +350,7 @@
     $('chatNombre').textContent = NUM_VIP
   }
   // Mientras esté en true, "Elige un video" solo muestra el aviso de fuera de servicio. Para abrir: false (y PAUSADO=false en lib/web.js)
-  const FUERA_DE_SERVICIO = true
+  const FUERA_DE_SERVICIO = false
   // Hora (UTC) que muestra la cuenta regresiva del aviso. Al llegar a cero NO se abre sola: se abre poniendo FUERA_DE_SERVICIO = false
   const VOLVEMOS = '2026-12-01T00:01:00Z'
   const archivo = $('archivo'), vista = $('vista'), enviar = $('enviar')
