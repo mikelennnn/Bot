@@ -431,6 +431,19 @@
   const PROPIO = API + '/ffmpeg/core'
   let ffmpeg = null
   let cargando = null
+  let ffmpegUsado = false // ya se usó para procesar algo
+  let ffmpegRoto = false // un intento falló: el siguiente debe empezar con uno nuevo
+  // iPhone/iPad: Safari da poca memoria a WebAssembly, así que cada sticker empieza con un convertidor limpio
+  const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  // Apaga el convertidor (libera toda su memoria). Tras un fallo de WebAssembly el convertidor queda dañado y los reintentos fallaban al instante.
+  function reiniciarConversor(motivo) {
+    if (ffmpeg) { try { ffmpeg.terminate() } catch (e) {} }
+    ffmpeg = null
+    cargando = null
+    ffmpegUsado = false
+    ffmpegRoto = false
+    console.info('[conversor] reiniciado:', motivo)
+  }
 
   async function origenDelConversor() {
     try {
@@ -486,6 +499,7 @@
   // falló con archivos muy grandes y no ayudaba con los normales (hasta ~50 MB), así que se dejó la copia de siempre.
   async function abrirVideo(f) {
     const ruta = 'entrada' + (f.name.match(/\.\w+$/)?.[0] || '.mp4').toLowerCase()
+    ffmpegUsado = true
     await ffmpeg.writeFile(ruta, new Uint8Array(await f.arrayBuffer()))
     return { ruta, soltar: () => ffmpeg.deleteFile(ruta).catch(() => {}) }
   }
@@ -534,7 +548,7 @@
     try {
       codigo = await ffmpeg.exec([...corte, '-i', nombre, '-an', '-vf', filtro(recorte, fps), '-t', duracion.toFixed(2), '-c:v', 'rawvideo', '-f', 'nut', 'fotogramas.nut'])
     } finally {
-      ffmpeg.off('progress', alProgresar)
+      ffmpeg?.off('progress', alProgresar) // (puede ser null si el convertidor se reinició mientras tanto)
     }
     await video.soltar() // ya no hace falta el video
     if (codigo !== 0) throw new Error('No se pudo leer ese video')
@@ -629,7 +643,7 @@
     try {
       fetch(API + '/api/evento', {
         method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ tipo, detalle: String(detalle).slice(0, 140), nav: tipoNavegador(), ram: navigator.deviceMemory || '' })
+        body: JSON.stringify({ tipo, detalle: String(detalle).slice(0, 220), nav: tipoNavegador(), ram: navigator.deviceMemory || '' })
       }).catch(() => {})
     } catch (e) {}
   }
@@ -734,11 +748,7 @@
   // (libera cientos de MB; se vuelve a cargar solo antes de hacer el sticker).
   async function recrearDetector(apagarFfmpeg) {
     soltarNudeNet()
-    if (apagarFfmpeg && ffmpeg) {
-      try { ffmpeg.terminate() } catch (e) {}
-      ffmpeg = null
-      cargando = null
-    }
+    if (apagarFfmpeg && ffmpeg) reiniciarConversor('liberar memoria para el revisor')
     await esperar(400)
     return cargarNudeNet()
   }
@@ -1343,8 +1353,9 @@
     aviso.style.display = 'block'
     barra.style.display = 'block'
     try {
+      if (ffmpeg && (ffmpegRoto || (esIOS && ffmpegUsado))) reiniciarConversor(ffmpegRoto ? 'falló el intento anterior' : 'iPhone: empezar con memoria limpia')
       if (!ffmpeg) {
-        mostrarEstado('Preparando el conversor (solo la primera vez)…')
+        mostrarEstado('Preparando el conversor…')
         sinPorcentaje()
         try {
           await cargarConversor()
@@ -1363,6 +1374,7 @@
         mostrarEstado('Preparando el conversor otra vez…')
         sinPorcentaje()
         await cargarConversor()
+        if (!ffmpeg) throw new Error('No se pudo preparar el conversor, vuelve a intentar')
       }
       if (hallazgo) {
         reportar('rechazado', `${hallazgo.parte} ${Math.round(hallazgo.puntos * 100)}% en ${hallazgo.cuadros} cuadros, video de ${datosVideo.duracion.toFixed(0)} s`)
@@ -1405,7 +1417,14 @@
       $('nombre').textContent = 'Puedes hacer otro sticker'
     } catch (e) {
       const msg = String(e?.message || e)
-      if (!yaReportado) reportar(tipoDeError(msg), msg.match(/\(Detalle: (.*)\)\s*$/)?.[1] || msg) // del error del detector solo el "Detalle", que es lo útil
+      if (!yaReportado) {
+        // En qué paso falló y con qué video (solo números: resolución, MB y segundos), para poder diagnosticar
+        const etapa = (estado.textContent || '').replace(/…/g, '').replace(/\s+/g, ' ').trim().slice(0, 36)
+        const infoVideo = `${vista.videoWidth || '?'}x${vista.videoHeight || '?'} ${videoElegido ? Math.round(videoElegido.size / 1048576) : '?'}MB ${Number(dura.value).toFixed(0)}s`
+        const motivo = (msg.match(/\(Detalle: (.*)\)\s*$/)?.[1] || msg).slice(0, 110) // del error del detector solo el "Detalle", que es lo útil
+        reportar(tipoDeError(msg), `en: ${etapa} / ${infoVideo} / ${motivo}`)
+        ffmpegRoto = true // tras cualquier fallo, el siguiente intento empieza con el convertidor nuevo
+      }
       const texto = /could not be read|NotReadable|permission/i.test(msg)
         ? 'No se pudo leer el video, vuelve a elegirlo'
         : /memory|abort|RuntimeError/i.test(msg) ? 'Tu teléfono no pudo hacer el sticker con ese video' : msg
