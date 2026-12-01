@@ -228,7 +228,7 @@
 
     <label class="zona" for="archivo">
       <strong>🎬 Elige un video</strong>
-      <span id="nombre">Luego eliges el pedazo y el encuadre (hasta 20 s)</span>
+      <span id="nombre">Luego eliges el pedazo y el encuadre (hasta 8 s)</span>
     </label>
     <input type="file" id="archivo" accept="video/*">
     <div class="editor" id="editor">
@@ -271,7 +271,7 @@
           <li><b>Ábrela en tu navegador.</b> Si entraste desde TikTok, toca los <b>3 puntitos</b> de arriba y elige <b>"Abrir en el navegador"</b> (Chrome, Safari…). Dentro de TikTok la página puede no funcionar.</li>
           <li><b>Sigue el canal</b> con el botón verde de arriba: <b>ahí llegan los stickers</b>.</li>
           <li>Toca <b>"Elige un video"</b> y escoge uno de tu galería.</li>
-          <li><b>Recorta:</b> mueve el cuadro a la parte que quieres que se vea (o usa Auto, Cuadro o Todo) y elige desde dónde empieza y cuánto dura (hasta 20 segundos; en iPhone, hasta 10). <b>Para buena calidad, que dure máximo 10 segundos</b> (menos de 10 s sale a 20 fps; de 10 s en adelante, a 10 fps).</li>
+          <li><b>Recorta:</b> mueve el cuadro a la parte que quieres que se vea (o usa Auto, Cuadro o Todo) y elige desde dónde empieza y cuánto dura (hasta 8 segundos). El sticker sale siempre a <b>20 fps</b>.</li>
           <li>Toca <b>"Crear sticker"</b>. <b>Tu propio celular</b> hace el sticker con sonido; no te salgas de la página mientras lo hace.</li>
           <li>Verás una <b>vista previa como en WhatsApp</b>: toca el sticker para oírlo. Si te gusta, toca <b>"Enviar al canal"</b>; si no, <b>"Rehacer"</b>.</li>
           <li>El bot lo publica en el canal en <b>1 a 5 minutos</b>. Si dejas la página abierta (aunque cambies de app), <b>te avisamos con una notificación</b> cuando ya esté.</li>
@@ -434,7 +434,7 @@
   let ffmpegUsado = false // ya se usó para procesar algo
   let ffmpegRoto = false // un intento falló: el siguiente debe empezar con uno nuevo
   // iPhone/iPad: Safari da poca memoria a WebAssembly, así que cada sticker empieza con un convertidor limpio
-  const MAX_SEGUNDOS_IOS = 10 // en iPhone/iPad los videos de 20 s se quedaban sin memoria al comprimir (todos los fallos eran de 20 s)
+  const MAX_SEGUNDOS = 8 // máximo para todos (con más duración el teléfono se queda sin memoria al comprimir y el sticker pierde calidad)
   const esIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   // Apaga el convertidor (libera toda su memoria). Tras un fallo de WebAssembly el convertidor queda dañado y los reintentos fallaban al instante.
   function reiniciarConversor(motivo) {
@@ -479,10 +479,9 @@
   // 15 fps para que se vea como video; la calidad baja solo si pasa del límite
   // Compresión nivel 2: ~35 % menos peso que el nivel 0 con la misma calidad (tarda ~1.5 veces más)
   // Fluidez preferida y alternativas: si el video es muy difícil, baja los fps antes que pixelar
-  // Fluidez según lo que dura el video: menos de 10 s → 20 fps (más fluido); de 10 s en adelante → 10 fps.
-  // Los fps son fijos: lo que se ajusta para que quepa en 1 MB es la calidad (los videos cortos se ven mejor).
-  const SEGUNDOS_FLUIDOS = 10
-  const fpsPara = (segundos) => (segundos < SEGUNDOS_FLUIDOS ? 20 : 10)
+  // Siempre 20 fps (decisión del dueño). Lo que se ajusta para que quepa en 1 MB es la calidad y, si hace falta, el detalle de la imagen; los fps NO bajan.
+  const FPS = 20
+  const fpsPara = () => FPS
   // Cuánto pesa el sticker con cada calidad, comparado con calidad 40 (medido con videos de prueba)
   const PESO_RELATIVO = [[60, 1.3], [50, 1.13], [40, 1], [30, 0.87], [25, 0.8], [20, 0.72], [15, 0.64], [10, 0.55], [5, 0.45], [1, 0.38]]
   // area: escalado limpio; hqdn3d (ya en 512 px): quita el grano del video, que pesa mucho al comprimir
@@ -565,10 +564,9 @@
     }
     const porSegundo = pesoTotal / (puntos.length * largo)
 
-    // 4) y 5) Los fps están fijos (según la duración): se elige la mejor calidad que quepa en 1 MB.
-    // Si NI con la calidad más baja cabe (video muy pesado), se prueba achicar un poco el detalle de la imagen (75 %, luego 50 %)
-    // conservando los fps; solo como último recurso se bajan los fps a 10 y luego a 8. Así la persona no se queda sin sticker.
-    const combinaciones = [{ f: fps, red: 1 }, { f: fps, red: 0.75 }, { f: fps, red: 0.5 }, ...(fps > 10 ? [{ f: 10, red: 0.5 }] : []), { f: 8, red: 0.5 }]
+    // 4) y 5) Los fps son siempre 20: se elige la mejor calidad que quepa en 1 MB.
+    // Si NI con la calidad más baja cabe (video muy pesado), se va achicando el detalle de la imagen (75 %, 50 %, 35 %, 25 %); los fps nunca bajan.
+    const combinaciones = [1, 0.75, 0.5, 0.35, 0.25].map((red) => ({ f: fps, red }))
     let sticker = null
     let intentos = 0
     for (let c = 0; c < combinaciones.length; c++) {
@@ -1051,23 +1049,19 @@
   recuadro.addEventListener('pointerup', soltar)
   recuadro.addEventListener('pointercancel', soltar)
 
-  // Tiempo: desde dónde empieza y cuánto dura (máx. 10 s). La vista previa repite solo ese pedazo
+  // Tiempo: desde dónde empieza y cuánto dura (máx. 8 s). La vista previa repite solo ese pedazo
   function actualizarTiempo() {
     const total = vista.duration || 0
     inicio.max = Math.max(0, total - 0.5).toFixed(1)
     const ini = Math.min(Number(inicio.value), Number(inicio.max))
-    const tope = esIOS ? Math.min(maxSegundos, MAX_SEGUNDOS_IOS) : maxSegundos
+    const tope = Math.min(maxSegundos, MAX_SEGUNDOS)
     const maxDura = Math.max(0.5, Math.min(tope, total - ini))
     dura.max = maxDura.toFixed(1)
     dura.min = Math.min(1, maxDura).toFixed(1)
     if (Number(dura.value) > maxDura) dura.value = maxDura.toFixed(1)
     $('tInicio').textContent = ini.toFixed(1) + ' s'
     $('tDura').textContent = Number(dura.value).toFixed(1) + ' s'
-    $('tipFps').innerHTML = esIOS
-      ? '📱 En iPhone el máximo es <b>10 segundos</b> (más largo, el teléfono se queda sin memoria). Menos de 10 s sale a <b>20 fps</b>.'
-      : Number(dura.value) < SEGUNDOS_FLUIDOS
-      ? '✨ Menos de 10 s: sale a <b>20 fps</b>, bien fluido.'
-      : '⚠️ Si quieres <b>buena calidad</b>, que el video dure <b>máximo 10 segundos</b>. Con 10 s o más sale a 10 fps y se ve peor.'
+    $('tipFps').innerHTML = '✨ Máximo <b>8 segundos</b>. El sticker sale siempre a <b>20 fps</b>, bien fluido.'
   }
   const tramo = () => ({ desde: Number(inicio.value), hasta: Number(inicio.value) + Number(dura.value) })
   inicio.addEventListener('input', () => { actualizarTiempo(); vista.currentTime = tramo().desde })
@@ -1133,7 +1127,7 @@
     ajustarLienzo()
     inicio.value = 0
     actualizarTiempo() // primero fija el máximo según el video
-    dura.value = dura.max // y luego usa todo lo que se pueda (hasta 20 s)
+    dura.value = dura.max // y luego usa todo lo que se pueda (hasta 8 s)
     actualizarTiempo()
 
     mostrarEstado('Revisando bordes negros…')
