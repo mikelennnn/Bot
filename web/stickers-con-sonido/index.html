@@ -651,272 +651,64 @@
   }
   // Clasifica el mensaje de error que ve la persona
   const tipoDeError = (msg) =>
-    /revisor de contenido/i.test(msg) ? 'error_carga'
-    : /muy viejo/i.test(msg) ? 'error_navegador'
-    : /no pudo revisar/i.test(msg) ? 'error_detector'
-    : /demasiado pesado/i.test(msg) ? 'error_pesado'
+    /demasiado pesado/i.test(msg) ? 'error_pesado'
     : /leer ese video|could not be read|NotReadable|abrir ese video/i.test(msg) ? 'error_video'
     : 'error_otro'
 
-  // ---------- Revisión de contenido prohibido (porno / desnudez) ----------
-  // Todo pasa en el celular (no gasta nada del bot): ffmpeg saca 1 cuadro por cada segundo del pedazo elegido (fps=1)
-  // y NudeNet (modelo 320n.onnx, 12 MB, con onnxruntime-web) revisa cada cuadro.
-  // Si UN solo cuadro llega al 30 % de desnudez, el video se rechaza.
-  // Pensado para celulares viejos o lentos: librería compatible con navegadores sin SIMD, un cuadro a la vez, poca memoria,
-  // varias fuentes de descarga, avance a la vista y la memoria se libera al terminar. Si no se puede revisar, NO se deja pasar.
-  // Umbral distinto según la parte: genitales 30 %; glúteos y ano 40 %; pecho 65 % (un video de gatitos blancos llegó a 61 % de "pecho"). Son las partes que más falsos positivos dan con animales.
-  // Y hacen falta 2 cuadros sospechosos para rechazar: un cuadro raro suelto no basta (en videos de 1 o 2 cuadros se necesitan todos).
-  const UMBRAL_POR_PARTE = { 2: 0.4, 3: 0.65, 4: 0.3, 6: 0.4, 14: 0.3 }
-  const CUADROS_PARA_RECHAZAR = 2
-  // Excepción: UN solo cuadro con esta confianza (o más) en cualquier parte expuesta rechaza el video, aunque los demás cuadros salgan limpios
-  const ALTA_CONFIANZA = 0.75
-  const ORT_FUENTES = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist', 'https://unpkg.com/onnxruntime-web@1.18.0/dist']
-  const MODELO_FUENTES = ['/modelos/320n.onnx', 'https://cdn.jsdelivr.net/gh/mikelennnn/Bot@main/web/modelos/320n.onnx']
-  const LADO = 320 // tamaño que espera el modelo
-  // Partes expuestas que cuentan (posición en la lista de clases del modelo): glúteos, pecho femenino, genitales femeninos, ano, genitales masculinos
-  const NOMBRE_PARTE = { 2: 'glúteos', 3: 'pecho', 4: 'genitales', 6: 'ano', 14: 'genitales' }
-  let nudenet = null
-  let videoSinColor = false // true si el video original casi no tiene color
-  let peorCuadro = null // del último video revisado: el cuadro que más se acercó a ser rechazado
-  const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms))
+  // ---------- Detector de contenido prohibido (porno) ----------
+  // Corre en el teléfono (NSFWJS, modelo MobileNetV2Mid). Mira 16 cuadros repartidos por todo el pedazo elegido antes de hacer el sticker.
+  const NSFW = 'https://cdn.jsdelivr.net/npm/nsfwjs@4.3.0/dist'
+  const CUADROS = 16 // cuadros que se revisan, repartidos parejo en todo el pedazo
+  let detector = null
   const cargarScript = (src) => new Promise((ok, mal) => {
-    const el = document.createElement('script')
-    el.src = src
-    el.onload = ok
-    el.onerror = () => { el.remove(); mal(new Error('no cargó ' + src)) }
-    document.head.appendChild(el)
+    const s = document.createElement('script')
+    s.src = src
+    s.onload = ok
+    s.onerror = mal
+    document.head.appendChild(s)
   })
-  // fetch con tiempo máximo (compatible con navegadores viejos, que no tienen AbortSignal.timeout)
-  async function bajar(url, ms, metodo = 'GET') {
-    const control = new AbortController()
-    const reloj = setTimeout(() => control.abort(), ms)
-    try {
-      const r = await fetch(url, { method: metodo, signal: control.signal })
-      if (!r.ok) throw new Error('respondió ' + r.status)
-      return metodo === 'HEAD' ? r : await r.arrayBuffer()
-    } finally {
-      clearTimeout(reloj)
-    }
-  }
-  async function cargarMotor() {
-    if (window.ort) return
-    let ultimo
-    for (const base of ORT_FUENTES) {
-      try {
-        await bajar(`${base}/ort.wasm.min.js`, 8000, 'HEAD') // ¿responde esta fuente?
-        await cargarScript(`${base}/ort.wasm.min.js`)
-        window.ort.env.wasm.wasmPaths = base + '/'
-        window.ort.env.wasm.numThreads = 1 // un solo hilo: no hace falta ninguna configuración especial del sitio
-        return
-      } catch (e) {
-        ultimo = e
-      }
-    }
-    throw ultimo || new Error('no se pudo cargar el motor')
-  }
-  async function bajarModelo() {
-    let ultimo
-    for (let vuelta = 0; vuelta < 2; vuelta++) {
-      for (const fuente of MODELO_FUENTES) {
-        try {
-          const datos = await bajar(fuente, 90000)
-          if (datos.byteLength < 1e6) throw new Error('el modelo llegó incompleto')
-          return new Uint8Array(datos)
-        } catch (e) {
-          ultimo = e
-        }
-      }
-      await esperar(1500)
-    }
-    throw ultimo
-  }
-  function cargarNudeNet() {
-    if (!nudenet) {
-      nudenet = (async () => {
-        if (typeof WebAssembly !== 'object') throw Object.assign(new Error('sin WebAssembly'), { viejo: true })
-        await cargarMotor()
-        const modelo = await bajarModelo()
-        // Opciones que gastan menos memoria: importan en celulares con poca RAM
-        return window.ort.InferenceSession.create(modelo, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', enableCpuMemArena: false, enableMemPattern: false })
+  function cargarDetector() {
+    if (!detector) {
+      detector = (async () => {
+        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/model.min.js`)
+        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/group1-shard1of2.min.js`)
+        await cargarScript(`${NSFW}/models/mobilenet_v2_mid/group1-shard2of2.min.js`)
+        await cargarScript(`${NSFW}/browser/nsfwjs.min.js`)
+        return window.nsfwjs.load('MobileNetV2Mid')
       })()
-      nudenet.catch(() => (nudenet = null))
+      detector.catch(() => (detector = null))
     }
-    return nudenet
-  }
-  // Libera la memoria del detector (para que el teléfono tenga espacio al hacer el sticker)
-  function soltarNudeNet() {
-    const pendiente = nudenet
-    nudenet = null
-    if (pendiente) pendiente.then((ses) => ses.release?.()).catch(() => {})
-  }
-  // Recuperación para teléfonos justos de memoria: reinicia el detector y, en el último intento, también apaga ffmpeg
-  // (libera cientos de MB; se vuelve a cargar solo antes de hacer el sticker).
-  async function recrearDetector(apagarFfmpeg) {
-    soltarNudeNet()
-    if (apagarFfmpeg && ffmpeg) reiniciarConversor('liberar memoria para el revisor')
-    await esperar(400)
-    return cargarNudeNet()
+    return detector
   }
 
-  async function sacarCuadros(f, { inicio, duracion, recorte }) {
-    const cuantos = Math.max(1, Math.ceil(duracion - 0.01)) // 5 s → 5 cuadros, 10 s → 10, 20 s → 20
-    // PNG y no JPEG: el codificador JPEG de ffmpeg.wasm se cuelga con algunos videos (por ejemplo, de pocos fps)
-    const archivoCuadro = (i) => `cuadro_${String(i).padStart(3, '0')}.png`
-    const video = await abrirVideo(f)
-    const cuadros = []
+  // true si parece porno: basta un cuadro con 25% o más de porno/hentai
+  async function esProhibido() {
+    let modelo
     try {
-      const codigo = await ffmpeg.exec(['-ss', inicio.toFixed(2), '-t', duracion.toFixed(2), '-i', video.ruta, '-an',
-        '-vf', `${cortar(recorte)},fps=1,scale=480:480:force_original_aspect_ratio=decrease`,
-        '-frames:v', String(cuantos), 'cuadro_%03d.png'])
-      if (codigo !== 0) throw new Error('No se pudo leer ese video')
-      for (let i = 1; i <= cuantos; i++) {
-        try { cuadros.push(await ffmpeg.readFile(archivoCuadro(i))) } catch (e) { break }
-      }
-    } finally {
-      for (let i = 1; i <= cuantos; i++) await ffmpeg.deleteFile(archivoCuadro(i)).catch(() => {})
-      await video.soltar()
-    }
-    if (!cuadros.length) throw new Error('No se pudo leer ese video')
-    return cuadros
-  }
-
-  // Abre el cuadro PNG como imagen (con un método de respaldo para navegadores sin createImageBitmap)
-  async function abrirCuadro(png) {
-    const blob = new Blob([png], { type: 'image/png' })
-    if (window.createImageBitmap) {
-      try {
-        const img = await createImageBitmap(blob)
-        return { fuente: img, ancho: img.width, alto: img.height, cerrar: () => img.close?.() }
-      } catch (e) {}
-    }
-    const url = URL.createObjectURL(blob)
-    try {
-      const img = new Image()
-      await new Promise((ok, mal) => { img.onload = ok; img.onerror = () => mal(new Error('no se pudo abrir el cuadro')); img.src = url })
-      return { fuente: img, ancho: img.naturalWidth, alto: img.naturalHeight, cerrar: () => {} }
-    } finally {
-      URL.revokeObjectURL(url)
-    }
-  }
-
-  // Mira la salida del modelo (d = números en fila por clase; anclas = cuadritos que revisa) y devuelve la parte expuesta más "pasada de su umbral"
-  function mejorParteExpuesta(d, anclas, clases) {
-    let razon = 0, puntos = 0, parte = null
-    let maxPuntos = 0, maxParte = null // la puntuación más alta de cualquier parte expuesta (para la excepción de alta confianza)
-    for (let a = 0; a < anclas; a++) {
-      let mejor = 0, mejorPuntos = 0
-      for (let c = 0; c < clases; c++) {
-        const v = d[(4 + c) * anclas + a]
-        if (v > mejorPuntos) { mejorPuntos = v; mejor = c }
-      }
-      const umbral = UMBRAL_POR_PARTE[mejor]
-      if (umbral && mejorPuntos > maxPuntos) { maxPuntos = mejorPuntos; maxParte = NOMBRE_PARTE[mejor] }
-      if (umbral && mejorPuntos / umbral > razon) { razon = mejorPuntos / umbral; puntos = mejorPuntos; parte = NOMBRE_PARTE[mejor] }
-    }
-    return { marcado: razon >= 1, puntos, parte, razon, alta: maxPuntos >= ALTA_CONFIANZA, altaParte: maxParte, altaPuntos: maxPuntos }
-  }
-
-  // Puntuación de desnudez de un cuadro (0 a 1): la más alta entre las partes expuestas que detecta NudeNet
-  const lienzoNudeNet = document.createElement('canvas')
-  lienzoNudeNet.width = lienzoNudeNet.height = LADO
-  async function puntuarCuadro(sesion, cuadroPng) {
-    const img = await abrirCuadro(cuadroPng)
-    const ctx = lienzoNudeNet.getContext('2d', { willReadFrequently: true })
-    ctx.fillStyle = '#000' // el modelo espera la imagen cuadrada: se rellena de negro abajo/derecha (igual que NudeNet)
-    ctx.fillRect(0, 0, LADO, LADO)
-    const k = LADO / Math.max(img.ancho, img.alto)
-    ctx.drawImage(img.fuente, 0, 0, img.ancho * k, img.alto * k)
-    img.cerrar()
-    const px = ctx.getImageData(0, 0, LADO, LADO).data
-    const n = LADO * LADO
-    const entrada = new Float32Array(3 * n)
-    let croma = 0, claros = 0 // cuánto color tiene el cuadro (solo se miran los píxeles que no son casi negros)
-    for (let i = 0; i < n; i++) {
-      const rojo = px[i * 4], verde = px[i * 4 + 1], azul = px[i * 4 + 2]
-      const alto = Math.max(rojo, verde, azul)
-      if (alto > 40) { croma += alto - Math.min(rojo, verde, azul); claros++ }
-      // Orden azul-verde-rojo: así es como NudeNet le pasa la imagen al modelo (con rojo-verde-azul daría otros números)
-      entrada[i] = px[i * 4 + 2] / 255
-      entrada[n + i] = px[i * 4 + 1] / 255
-      entrada[2 * n + i] = px[i * 4] / 255
-    }
-    const salida = await sesion.run({ [sesion.inputNames[0]]: new window.ort.Tensor('float32', entrada, [1, 3, LADO, LADO]) })
-    const t = salida[sesion.outputNames[0]]
-    const d = t.data
-    const anclas = t.dims[2]
-    const clases = t.dims[1] - 4
-    const { marcado, puntos, parte, razon, alta, altaParte, altaPuntos } = mejorParteExpuesta(d, anclas, clases)
-    return { marcado, puntos, parte, razon, alta, altaParte, altaPuntos, croma: claros > n * 0.05 ? croma / claros : null }
-  }
-
-  // Si suficientes cuadros pasan su umbral devuelve { parte, puntos, segundo, cuadros } (qué detectó y dónde); si no, null. Lanza error (y NO deja pasar el video) si no se pueden sacar los cuadros
-  // o si este teléfono no logra correr el detector.
-  async function esProhibido(f, opciones) {
-    const cuadros = await sacarCuadros(f, opciones)
-    let sesion
-    try {
-      mostrarEstado('Preparando la revisión…')
-      sesion = await cargarNudeNet()
+      modelo = await cargarDetector()
     } catch (e) {
-      console.warn('[revisión] no se pudo cargar NudeNet', e)
-      throw new Error(e?.viejo
-        ? 'Tu navegador es muy viejo para revisar el video. Actualízalo o usa Chrome.'
-        : 'No se pudo cargar el revisor de contenido. Revisa tu internet y vuelve a intentar.')
+      console.warn('[detector] no se pudo cargar', e)
+      return false // si no carga, no se le impide a la gente hacer su sticker
     }
-    videoSinColor = false
-    let sumaCroma = 0, conCroma = 0
-    const sospechosos = []
-    let nivelRecuperacion = 0
-    let peor = { razon: 0, parte: null, puntos: 0 } // el cuadro que más se acercó al umbral (para avisar de los casi rechazados)
-    peorCuadro = null
-    const necesarios = Math.min(CUADROS_PARA_RECHAZAR, cuadros.length)
-    try {
-      for (let i = 0; i < cuadros.length; i++) {
-        mostrarEstado(`Revisando el video… ${i + 1} de ${cuadros.length}`)
-        avance(((i + 1) / cuadros.length) * 100)
-        await esperar(0) // deja que el teléfono dibuje el avance entre cuadros
-        let r
-        for (;;) {
-          try {
-            r = await puntuarCuadro(sesion, cuadros[i])
-            break
-          } catch (e) { // fallo (casi siempre poca memoria): 1.º reinicia el detector, 2.º además apaga ffmpeg; si sigue, error
-            console.warn('[revisión] falló un cuadro (recuperación ' + nivelRecuperacion + ')', e)
-            if (nivelRecuperacion >= 2) throw e
-            nivelRecuperacion++
-            mostrarEstado('Liberando memoria del teléfono…')
-            sesion = await recrearDetector(nivelRecuperacion === 2)
-            mostrarEstado(`Revisando el video… ${i + 1} de ${cuadros.length}`)
-          }
-        }
-        if (r.alta) { // un solo cuadro muy claro basta
-          console.warn('[revisión] RECHAZADO por alta confianza:', r.altaParte, (r.altaPuntos * 100).toFixed(0) + ' %', 'en el cuadro', i + 1, 'de', cuadros.length)
-          return { parte: r.altaParte, puntos: r.altaPuntos, segundo: i, cuadros: 1 }
-        }
-        if (r.razon > peor.razon) peor = { razon: r.razon, parte: r.parte, puntos: r.puntos }
-        if (r.marcado) {
-          sospechosos.push({ parte: r.parte, puntos: r.puntos, segundo: i })
-          console.warn('[revisión] cuadro sospechoso:', r.parte, (r.puntos * 100).toFixed(0) + ' %', 'en el cuadro', i + 1, 'de', cuadros.length, `(${sospechosos.length}/${necesarios})`)
-          if (sospechosos.length >= necesarios) {
-            const peor = sospechosos.reduce((x, y) => (y.puntos > x.puntos ? y : x))
-            return { ...peor, cuadros: sospechosos.length }
-          }
-        }
-        if (r.croma !== null) { sumaCroma += r.croma; conCroma++ }
-      }
-      // Casi sin color en todos los cuadros: el video original ya es blanco y negro (se avisa en la vista previa)
-      const cromaMedio = conCroma ? sumaCroma / conCroma : null
-      peorCuadro = { ...peor, sospechosos: sospechosos.length }
-      videoSinColor = cromaMedio !== null && cromaMedio < 5
-      console.info('[revisión] color medio de los cuadros:', cromaMedio === null ? 'sin datos' : cromaMedio.toFixed(1) + ' de 255', videoSinColor ? '(video en blanco y negro)' : '')
-      return null
-    } catch (e) {
-      console.warn('[revisión] falló al revisar', e)
-      const detalle = String(e?.message || e).replace(/\s+/g, ' ').slice(0, 70)
-      throw new Error(`Tu teléfono no pudo revisar el video. Cierra otras apps y vuelve a intentar. (Detalle: ${detalle})`)
-    } finally {
-      soltarNudeNet()
+    const lienzoTmp = document.createElement('canvas')
+    lienzoTmp.width = lienzoTmp.height = 224
+    const ctx = lienzoTmp.getContext('2d')
+    const { desde, hasta } = tramo()
+    const vw = vista.videoWidth, vh = vista.videoHeight
+    for (let k = 0; k < CUADROS; k++) {
+      await new Promise((r) => {
+        vista.addEventListener('seeked', r, { once: true })
+        vista.currentTime = Math.min(vista.duration - 0.05, desde + ((hasta - desde) * (k + 0.5)) / CUADROS)
+        setTimeout(r, 1500)
+      })
+      ctx.fillStyle = '#000'
+      ctx.fillRect(0, 0, 224, 224)
+      ctx.drawImage(vista, recorte.x * vw, recorte.y * vh, recorte.w * vw, recorte.h * vh, 0, 0, 224, 224)
+      const p = Object.fromEntries((await modelo.classify(lienzoTmp, 5)).map((x) => [x.className, x.probability]))
+      const malo = (p.Porn || 0) + (p.Hentai || 0)
+      if (malo >= 0.25) return true
     }
+    return false
   }
 
   // ---------- Vista previa: simula cómo se verá el sticker en el chat del canal ----------
@@ -929,8 +721,7 @@
     img.src = urlImg
     $('chatIcono').style.display = audio ? 'grid' : 'none'
     const donde = VIP ? 'Así le llegará al ' + NUM_VIP + '.' : 'Así se verá en el canal.'
-    $('chatTip').innerHTML = (audio ? donde + ' <b>Toca el sticker</b> para oírlo.' : donde + ' Este video no tiene sonido.') +
-      (videoSinColor ? ' <b>ℹ️ Tu video original ya es blanco y negro</b> (casi no tiene color), por eso el sticker sale así.' : '')
+    $('chatTip').innerHTML = audio ? donde + ' <b>Toca el sticker</b> para oírlo.' : donde + ' Este video no tiene sonido.'
     $('chatMandar').textContent = VIP ? '⚡ Enviar con prioridad' : '✅ Enviar al canal'
     $('chatHora').textContent = '👁 1 · ' + new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
     $('chat').classList.add('abierto')
@@ -1319,8 +1110,8 @@
     if (!f.type.startsWith('video/')) { mostrarEstado('Ese archivo no es un video', 'error'); archivo.value = ''; return }
     $('nombre').textContent = f.name
     enviar.disabled = true
-    // Se descargan uno tras otro (no juntos): así un celular con poca memoria no se satura
-    cargarConversor().then(() => cargarNudeNet()).catch(() => {})
+    cargarConversor().catch(() => {}) // empieza a descargar el conversor mientras eligen
+    cargarDetector().catch(() => {}) // y el detector de contenido prohibido
 
     // Copia el video a la memoria de la página YA: en Android, Chrome puede quitar el permiso
     // de leer el archivo original al rato ("The requested file could not be read")
@@ -1389,21 +1180,13 @@
       sinPorcentaje()
       const datosVideo = { inicio: tramo().desde, duracion: Number(dura.value), recorte }
       reportar('inicio')
-      const hallazgo = await esProhibido(f, datosVideo)
-      if (!hallazgo && !ffmpeg) { // se apagó para liberar memoria: se vuelve a cargar para hacer el sticker
-        mostrarEstado('Preparando el conversor otra vez…')
-        sinPorcentaje()
-        await cargarConversor()
-        if (!ffmpeg) throw new Error('No se pudo preparar el conversor, vuelve a intentar')
-      }
-      if (hallazgo) {
-        reportar('rechazado', `${hallazgo.parte} ${Math.round(hallazgo.puntos * 100)}% en ${hallazgo.cuadros} cuadros, video de ${datosVideo.duracion.toFixed(0)} s`)
+      if (await esProhibido()) {
+        reportar('rechazado', `video de ${datosVideo.duracion.toFixed(0)} s`)
         yaReportado = true
+        throw new Error('Ese video parece tener contenido prohibido (porno). No se puede mandar.')
       }
-      if (hallazgo) throw new Error(`Ese video parece tener contenido prohibido (porno o desnudez). No se puede mandar. (Detectó: ${hallazgo.parte}, ${Math.round(hallazgo.puntos * 100)} % en el segundo ${hallazgo.segundo + 1}, en ${hallazgo.cuadros} ${hallazgo.cuadros === 1 ? 'cuadro' : 'cuadros'})`)
       const resultado = await hacerSticker(f, datosVideo)
-      // Si el video pasó pero estuvo cerca de ser rechazado, se anota (para afinar los umbrales con datos reales)
-      reportar('creado', peorCuadro && peorCuadro.razon >= 0.8 ? `CERCA ${peorCuadro.parte} ${Math.round(peorCuadro.puntos * 100)}% (${peorCuadro.sospechosos} sospechosos) / ${infoDelVideo()}` : '')
+      reportar('creado')
 
       // Vista previa: la persona decide si lo manda o lo rehace
       trabajando = false

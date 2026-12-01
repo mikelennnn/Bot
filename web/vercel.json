@@ -11,16 +11,5 @@
       "destination": "/stickers-con-sonido",
       "permanent": false
     }
-  ],
-  "headers": [
-    {
-      "source": "/modelos/(.*)",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=31536000, immutable"
-        }
-      ]
-    }
   ]
 }
