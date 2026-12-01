@@ -83,6 +83,11 @@ Bot de WhatsApp (Baileys) + **página web para hacer stickers con sonido**. La g
 - **Persistencia:** `SESION_DIR/contador.json` (volumen `/data` de Suga) = `{total, dias:{"AAAA-MM-DD": n}}` (día de México). Nunca se reinicia; escritura atómica (tmp + rename), y se guarda también al apagar (SIGTERM/SIGINT) para no perder nada con cada push. Lee el formato viejo (`{dia, n}`). `/api/info` sigue dando `hoy`.
 - Historial (datos viejos de producción 1 dic): creación ~49 % → ~70 % tras arreglar ffmpeg; el resto de rechazos eran del detector NSFWJS y iPhone Safari.
 
+### 2.1c Descargar TikTok (2 dic) — herramienta SIN bot
+- Página `web/descargar-tiktok/index.html` (`/descargar-tiktok`), logo `web/img/descargar-tiktok.jpg` (+ `-chico.jpg` en la tarjeta del inicio). Todo corre en el navegador: llama a `https://www.tikwm.com/api/` (servicio externo, POST `url`+`hd=1`, usa `data.hdplay/play`), baja el video como blob y lo guarda; si el navegador no deja, abre el video en otra pestaña.
+- Contador "Hoy se descargaron N videos": `api.counterapi.dev/v1/zazzu/tiktok-AAAA-MM-DD` (día de México) y `tiktok-total`; permanente, sin bot. **Sin probar contra los servicios reales** (mi entorno los bloquea; probado con rutas simuladas): si falla el CORS de tikwm o del contador, hay que revisar con el celular.
+- Riesgos ya avisados: depende de tikwm (puede cambiar/caer), va contra los términos de TikTok y complica AdSense/monetización.
+
 ### 2.2 Detalles técnicos que costó descubrir
 - Librería: fork **`@itsliaaa/baileys` ^0.5.6**. Canales: `newsletterMetadata('invite', código)`. **Un canal NO avisa al enviar si rechazó el mensaje**: hay que escuchar `ws.on('CB:ack,class:message')` (error `429` = demasiado rápido). `refreshMediaConn(false)` da host/auth para subir.
 - **Sticker con sonido** = `stickerMessage` con `isAnimated: true` y un `audioMessage` embebido (url/directPath/fileSha256/fileLength). En canales los archivos van **sin cifrar**.

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descargar videos de TikTok sin marca de agua | Zazzu</title>
+<meta name="description" content="Pega el link de un TikTok y descarga el video sin marca de agua, gratis y desde tu celular.">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#12062a">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta property="og:title" content="Descargar TikTok sin marca de agua | Zazzu">
+<meta property="og:description" content="Pega el link y descarga el video sin marca de agua.">
+<meta property="og:image" content="/img/descargar-tiktok.jpg">
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments) }</script>
+<script defer src="/_vercel/insights/script.js"></script>
+<style>
+  :root { --fondo: #12062a; --tarjeta: #1e0e3d; --borde: #3d2475; --morado: #8f2cff; --rosa: #ff4fc3; --texto: #f8f1ff; --gris: #b9a8dc; --amarillo: #ffd23f; --verde: #3ecf6e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% -15%, #4f1ba3 0%, var(--fondo) 62%); color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; padding: 24px 16px; }
+  main { width: 100%; max-width: 440px; }
+  .atras { display: inline-block; color: var(--gris); text-decoration: none; font-size: .95rem; margin-bottom: 14px; }
+  .logo { display: block; width: 150px; height: 150px; margin: 0 auto 14px; border-radius: 30px; box-shadow: 0 10px 34px rgba(255, 79, 195, .4); }
+  h1 { margin: 0; font-size: 1.5rem; text-align: center; }
+  h1 span { color: var(--rosa); }
+  .sub { text-align: center; color: var(--gris); margin: 6px 0 20px; font-size: .95rem; }
+  .contador { display: none; margin: 0 0 16px; text-align: center; font-size: .92rem; color: var(--amarillo); }
+  .contador.visible { display: block; }
+  .contador b { font-size: 1.05rem; }
+  .caja { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 18px; padding: 16px; }
+  input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid var(--borde); background: #12062a; color: var(--texto); font-size: 1rem; }
+  input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; }
+  .fila { display: flex; gap: 8px; margin-top: 10px; }
+  button { flex: 1; padding: 14px; border: 0; border-radius: 12px; font-size: 1rem; font-weight: 700; color: #fff; cursor: pointer;
+    background: linear-gradient(135deg, var(--morado), var(--rosa)); }
+  button.sec { flex: 0 0 auto; background: transparent; border: 1px solid var(--borde); color: var(--texto); font-weight: 600; padding: 14px 16px; }
+  button:disabled { opacity: .55; cursor: default; }
+  .estado { margin: 14px 0 0; text-align: center; font-size: .95rem; color: var(--gris); min-height: 1.3em; }
+  .estado.error { color: #ff7b8a; }
+  .resultado { display: none; margin-top: 16px; text-align: center; }
+  .resultado.visible { display: block; }
+  .resultado img { width: 140px; max-height: 200px; object-fit: cover; border-radius: 14px; border: 1px solid var(--borde); }
+  .resultado .tit { margin: 10px 0 2px; font-weight: 700; font-size: .95rem; word-break: break-word; }
+  .resultado .aut { color: var(--gris); font-size: .85rem; margin: 0 0 12px; }
+  .bajar { display: block; text-decoration: none; text-align: center; padding: 15px; border-radius: 12px; font-weight: 800; color: #08240f; background: var(--verde); }
+  details { margin-top: 18px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 12px 14px; color: var(--gris); font-size: .9rem; line-height: 1.55; }
+  summary { cursor: pointer; color: var(--texto); font-weight: 600; }
+  .legal { margin-top: 16px; text-align: center; color: var(--gris); font-size: .8rem; line-height: 1.5; }
+  .legal a { color: var(--gris); }
+</style>
+</head>
+<body>
+<main>
+  <a class="atras" href="/">‹ Inicio</a>
+  <img class="logo" src="/img/descargar-tiktok.jpg" alt="Descargar TikTok sin marca de agua" width="150" height="150">
+  <h1>Descargar TikTok <span>sin marca de agua</span></h1>
+  <p class="sub">Pega el link del video y descárgalo limpio.</p>
+  <p class="contador" id="contador">🔥 Hoy se descargaron <b id="contadorN">0</b> videos</p>
+
+  <div class="caja">
+    <input id="link" type="url" inputmode="url" autocomplete="off" placeholder="Pega aquí el link de TikTok" aria-label="Link de TikTok">
+    <div class="fila">
+      <button type="button" id="buscar">Buscar video</button>
+      <button type="button" class="sec" id="pegar">Pegar</button>
+    </div>
+    <p class="estado" id="estado" role="status"></p>
+    <div class="resultado" id="resultado">
+      <img id="portada" alt="" width="140" height="200">
+      <p class="tit" id="titulo"></p>
+      <p class="aut" id="autor"></p>
+      <a class="bajar" id="bajar" href="#" rel="noopener">⬇️ Descargar sin marca de agua</a>
+    </div>
+  </div>
+
+  <details>
+    <summary>¿Cómo copio el link?</summary>
+    <p>En TikTok abre el video, toca <b>Compartir</b> y luego <b>Copiar enlace</b>. Después vuelve aquí y toca <b>Pegar</b>.</p>
+    <p>Si estás dentro de la app de TikTok y no te deja descargar, toca los <b>3 puntitos → Abrir en el navegador</b>.</p>
+  </details>
+  <p class="legal">Descarga solo videos tuyos o que tengas permiso de usar. Los videos son de sus creadores. <a href="/privacidad">Privacidad</a></p>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id)
+  const API = 'https://www.tikwm.com'
+  // Contador público y permanente (no depende de nuestro servidor): una cifra por día (día de México) y un total
+  const CONTADOR = 'https://api.counterapi.dev/v1/zazzu'
+  const dia = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' })
+  const llaveHoy = 'tiktok-' + dia
+
+  const estado = (t, error) => { $('estado').textContent = t || ''; $('estado').classList.toggle('error', !!error) }
+  const valido = (t) => { try { const u = new URL(t.trim()); return /^https?:$/.test(u.protocol) && /(^|\.)tiktok\.com$/i.test(u.hostname) } catch (e) { return false } }
+
+  async function leerContador() {
+    try {
+      const r = await fetch(`${CONTADOR}/${llaveHoy}`)
+      const d = await r.json()
+      if (Number.isFinite(d.count) && d.count > 0) mostrarContador(d.count)
+    } catch (e) {}
+  }
+  function mostrarContador(n) { $('contadorN').textContent = n.toLocaleString('es-MX'); $('contador').classList.add('visible') }
+  async function sumarContador() {
+    try {
+      const [h] = await Promise.all([fetch(`${CONTADOR}/${llaveHoy}/up`).then((r) => r.json()), fetch(`${CONTADOR}/tiktok-total/up`).catch(() => {})])
+      if (Number.isFinite(h.count)) mostrarContador(h.count)
+    } catch (e) {}
+  }
+
+  let actual = null // { video, id }
+  async function buscar() {
+    const link = $('link').value.trim()
+    $('resultado').classList.remove('visible')
+    if (!valido(link)) return estado('Pega un link de TikTok (tiktok.com)', true)
+    $('buscar').disabled = true
+    estado('Buscando el video…')
+    try {
+      const r = await fetch(API + '/api/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ url: link, hd: '1' }), signal: AbortSignal.timeout(20000) })
+      const j = await r.json()
+      const d = j && j.data
+      if (!j || j.code !== 0 || !d) throw new Error('nodata')
+      if (!d.hdplay && !d.play) throw new Error('fotos')
+      const abs = (u) => (u ? (String(u).startsWith('http') ? u : API + u) : '')
+      actual = { video: abs(d.hdplay || d.play), id: String(d.id || 'video').replace(/\D/g, '') || 'video' }
+      $('portada').src = abs(d.cover)
+      $('titulo').textContent = (d.title || '').slice(0, 150) || 'Video de TikTok'
+      $('autor').textContent = d.author ? '@' + (d.author.unique_id || d.author.nickname || '') : ''
+      $('bajar').href = actual.video
+      $('resultado').classList.add('visible')
+      estado('')
+    } catch (e) {
+      estado(e.message === 'fotos' ? 'Ese TikTok es de fotos, no de video.' : 'No encontramos ese video. Revisa que sea público y que el link esté completo.', true)
+    } finally {
+      $('buscar').disabled = false
+    }
+  }
+
+  async function descargar(ev) {
+    ev.preventDefault()
+    if (!actual || $('bajar').dataset.ocupado) return
+    $('bajar').dataset.ocupado = '1'
+    estado('Descargando…')
+    try {
+      const r = await fetch(actual.video)
+      if (!r.ok) throw new Error('http')
+      const blob = await r.blob()
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `zazzu-tiktok-${actual.id}.mp4`
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+      estado('✅ Listo, revisa tus descargas')
+      sumarContador()
+    } catch (e) {
+      // Si el navegador no deja bajarlo directo, se abre el video en otra pestaña (mantén presionado → descargar)
+      window.open(actual.video, '_blank', 'noopener')
+      estado('Se abrió el video: mantén presionado y elige "Descargar video".')
+      sumarContador()
+    } finally {
+      delete $('bajar').dataset.ocupado
+    }
+  }
+
+  $('buscar').addEventListener('click', buscar)
+  $('link').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscar() })
+  $('bajar').addEventListener('click', descargar)
+  $('pegar').addEventListener('click', async () => {
+    try { $('link').value = await navigator.clipboard.readText(); buscar() } catch (e) { estado('Mantén presionado el cuadro y elige "Pegar".') }
+  })
+  leerContador()
+})()
+</script>
+</body>
+</html>
