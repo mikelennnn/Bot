@@ -628,31 +628,6 @@
 
 
 
-  // ---------- Avisos anónimos (para saber si a la gente le falla algo) ----------
-  // Solo manda el tipo de resultado, el navegador en general y el motivo del error. Nunca el video ni datos de la persona.
-  function tipoNavegador() {
-    const u = navigator.userAgent || ''
-    const app = /TikTok|musical_ly|BytedanceWebview/i.test(u) ? 'tiktok-app' : /Instagram/i.test(u) ? 'instagram-app' : /FBAN|FBAV|FB_IAB/i.test(u) ? 'facebook-app' : /; wv\)|WebView/i.test(u) ? 'webview-app' : ''
-    if (app) return app
-    const so = /Android/i.test(u) ? 'android' : /iPhone|iPad|iPod/i.test(u) ? 'ios' : /Windows|Macintosh|Linux/i.test(u) ? 'pc' : 'otro'
-    const nav = /SamsungBrowser/i.test(u) ? 'samsung' : /Firefox|FxiOS/i.test(u) ? 'firefox' : /Edg/i.test(u) ? 'edge' : /OPR|Opera/i.test(u) ? 'opera' : /CriOS|Chrome/i.test(u) ? 'chrome' : /Safari/i.test(u) ? 'safari' : 'otro'
-    return so + '-' + nav
-  }
-  const infoDelVideo = () => `${vista.videoWidth || '?'}x${vista.videoHeight || '?'} ${videoElegido ? Math.round(videoElegido.size / 1048576) : '?'}MB ${Number(dura.value).toFixed(0)}s`
-  function reportar(tipo, detalle = '') {
-    try {
-      fetch(API + '/api/evento', {
-        method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ tipo, detalle: String(detalle).slice(0, 220), nav: tipoNavegador(), ram: navigator.deviceMemory || '' })
-      }).catch(() => {})
-    } catch (e) {}
-  }
-  // Clasifica el mensaje de error que ve la persona
-  const tipoDeError = (msg) =>
-    /demasiado pesado/i.test(msg) ? 'error_pesado'
-    : /leer ese video|could not be read|NotReadable|abrir ese video/i.test(msg) ? 'error_video'
-    : 'error_otro'
-
   // ---------- Detector de contenido prohibido (porno) ----------
   // Corre en el teléfono (NSFWJS, modelo MobileNetV2Mid). Mira 16 cuadros repartidos por todo el pedazo elegido antes de hacer el sticker.
   const NSFW = 'https://cdn.jsdelivr.net/npm/nsfwjs@4.3.0/dist'
@@ -1145,7 +1120,6 @@
     if (!f || trabajando) return // si ya hay un intento en marcha, los toques repetidos no hacen nada
     trabajando = true // desde el primer toque: dos o tres toques seguidos arrancaban varios intentos a la vez y se estorbaban entre sí
     enviar.disabled = true
-    let yaReportado = false // para no avisar dos veces del mismo rechazo
     try { await info() } catch (e) {}
     if (pendiente) {
       mostrarEstado('⏳ Ya tienes un sticker en la fila. Espera a que se mande para hacer otro', 'error')
@@ -1173,14 +1147,10 @@
       mostrarEstado('Revisando el video…')
       sinPorcentaje()
       const datosVideo = { inicio: tramo().desde, duracion: Number(dura.value), recorte }
-      reportar('inicio')
       if (await esProhibido()) {
-        reportar('rechazado', `video de ${datosVideo.duracion.toFixed(0)} s`)
-        yaReportado = true
         throw new Error('Ese video parece tener contenido prohibido (porno). No se puede mandar.')
       }
       const resultado = await hacerSticker(f, datosVideo)
-      reportar('creado')
 
       // Vista previa: la persona decide si lo manda o lo rehace
       trabajando = false
@@ -1215,14 +1185,7 @@
       $('nombre').textContent = 'Puedes hacer otro sticker'
     } catch (e) {
       const msg = String(e?.message || e)
-      if (!yaReportado) {
-        // En qué paso falló y con qué video (solo números: resolución, MB y segundos), para poder diagnosticar
-        const etapa = (estado.textContent || '').replace(/…/g, '').replace(/\s+/g, ' ').trim().slice(0, 36)
-        const infoVideo = infoDelVideo()
-        const motivo = (msg.match(/\(Detalle: (.*)\)\s*$/)?.[1] || msg).slice(0, 110) // del error del detector solo el "Detalle", que es lo útil
-        reportar(tipoDeError(msg), `en: ${etapa} / ${infoVideo} / ${motivo}`)
-        ffmpegRoto = true // tras cualquier fallo, el siguiente intento empieza con el convertidor nuevo
-      }
+      ffmpegRoto = true // tras cualquier fallo, el siguiente intento empieza con el convertidor nuevo
       const texto = /could not be read|NotReadable|permission/i.test(msg)
         ? 'No se pudo leer el video, vuelve a elegirlo'
         : /memory|abort|RuntimeError/i.test(msg) ? 'Tu teléfono no pudo hacer el sticker con ese video' : msg
