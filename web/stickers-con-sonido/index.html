@@ -121,6 +121,8 @@
   .prohibido { margin: -10px 0 16px; padding: 9px 12px; border-radius: 12px; text-align: center; font-size: .88rem;
     background: rgba(255, 79, 195, .12); border: 1px solid rgba(255, 79, 195, .5); color: #ffd9f1; }
   .prohibido b { color: #fff; }
+  .tipfps { font-size: .85rem; line-height: 1.45; margin: 4px 0 12px; text-align: center; color: var(--gris); }
+  .tipfps b { color: #ffd23f; }
   .nota { color: var(--gris); font-size: .82rem; text-align: center; margin-top: 16px; line-height: 1.5; }
   /* ---------- Información: cómo funciona y preguntas (privacidad y contacto están en /privacidad y /contacto) ---------- */
   .info { margin-top: 22px; display: grid; gap: 10px; }
@@ -241,6 +243,7 @@
         <button type="button" data-modo="cuadrado">⬛ Cuadro</button>
         <button type="button" data-modo="todo">🖼️ Todo</button>
       </div>
+      <p class="tipfps" id="tipFps"></p>
       <div class="tiempo">
         <label>Empieza en <b id="tInicio">0.0 s</b><input type="range" id="inicio" min="0" max="0" step="0.1" value="0"></label>
         <label>Dura <b id="tDura">20.0 s</b><input type="range" id="dura" min="1" max="20" step="0.1" value="20"></label>
@@ -268,7 +271,7 @@
           <li><b>Ábrela en tu navegador.</b> Si entraste desde TikTok, toca los <b>3 puntitos</b> de arriba y elige <b>"Abrir en el navegador"</b> (Chrome, Safari…). Dentro de TikTok la página puede no funcionar.</li>
           <li><b>Sigue el canal</b> con el botón verde de arriba: <b>ahí llegan los stickers</b>.</li>
           <li>Toca <b>"Elige un video"</b> y escoge uno de tu galería.</li>
-          <li><b>Recorta:</b> mueve el cuadro a la parte que quieres que se vea (o usa Auto, Cuadro o Todo) y elige desde dónde empieza y cuánto dura (hasta 20 segundos).</li>
+          <li><b>Recorta:</b> mueve el cuadro a la parte que quieres que se vea (o usa Auto, Cuadro o Todo) y elige desde dónde empieza y cuánto dura (hasta 20 segundos). <b>Para buena calidad, que dure máximo 10 segundos</b> (menos de 10 s sale a 20 fps; de 10 s en adelante, a 10 fps).</li>
           <li>Toca <b>"Crear sticker"</b>. <b>Tu propio celular</b> hace el sticker con sonido; no te salgas de la página mientras lo hace.</li>
           <li>Verás una <b>vista previa como en WhatsApp</b>: toca el sticker para oírlo. Si te gusta, toca <b>"Enviar al canal"</b>; si no, <b>"Rehacer"</b>.</li>
           <li>El bot lo publica en el canal en <b>1 a 5 minutos</b>. Si dejas la página abierta (aunque cambies de app), <b>te avisamos con una notificación</b> cuando ya esté.</li>
@@ -462,26 +465,28 @@
   // 15 fps para que se vea como video; la calidad baja solo si pasa del límite
   // Compresión nivel 2: ~35 % menos peso que el nivel 0 con la misma calidad (tarda ~1.5 veces más)
   // Fluidez preferida y alternativas: si el video es muy difícil, baja los fps antes que pixelar
-  const OPCIONES_FPS = [12, 10, 8]
-  const CALIDAD_MINIMA = 35 // por debajo de esto se ve con bloques
+  // Fluidez según lo que dura el video: menos de 10 s → 20 fps (más fluido); de 10 s en adelante → 10 fps.
+  // Los fps son fijos: lo que se ajusta para que quepa en 1 MB es la calidad (los videos cortos se ven mejor).
+  const SEGUNDOS_FLUIDOS = 10
+  const fpsPara = (segundos) => (segundos < SEGUNDOS_FLUIDOS ? 20 : 10)
   // Cuánto pesa el sticker con cada calidad, comparado con calidad 40 (medido con videos de prueba)
   const PESO_RELATIVO = [[60, 1.3], [50, 1.13], [40, 1], [30, 0.87], [25, 0.8], [20, 0.72], [15, 0.64], [10, 0.55], [5, 0.45], [1, 0.38]]
   // area: escalado limpio; hqdn3d (ya en 512 px): quita el grano del video, que pesa mucho al comprimir
   // El recorte va en fracciones del video (0 a 1), así no importa su resolución ni si está girado
   const cortar = ({ x, y, w, h }) => `crop=iw*${w.toFixed(4)}:ih*${h.toFixed(4)}:iw*${x.toFixed(4)}:ih*${y.toFixed(4)}`
-  const filtro = (recorte) =>
+  const filtro = (recorte, fps) =>
     cortar(recorte) + ',' +
     // start_time=0: imagen y audio empiezan en el mismo cero (si la imagen empieza tarde, repite el primer cuadro)
-    `fps=${OPCIONES_FPS[0]}:start_time=0,scale=512:512:force_original_aspect_ratio=decrease:flags=area,hqdn3d=3:2:6:4,format=yuv420p`
+    `fps=${fps}:start_time=0,scale=512:512:force_original_aspect_ratio=decrease:flags=area,hqdn3d=3:2:6:4,format=yuv420p`
   // El relleno transparente hasta 512x512 se agrega al comprimir (así los fotogramas guardados ocupan mucho menos)
   // Primero se activa la transparencia (yuva420p) y luego se rellena: al revés, el relleno sale negro
   const RELLENO = 'format=yuva420p,pad=512:512:-1:-1:color=0x00000000'
 
   // Comprime a WebP animado desde los fotogramas ya preparados (no vuelve a leer el video)
-  async function comprimir({ desde = 0, segundos, fps, calidad, salida }) {
+  async function comprimir({ desde = 0, segundos, calidad, salida, fps = 0, base = 0 }) {
     const codigo = await ffmpeg.exec([
       ...(desde > 0 ? ['-ss', desde.toFixed(2)] : []), ...(segundos ? ['-t', String(segundos)] : []), '-i', 'fotogramas.nut',
-      '-vf', fps < OPCIONES_FPS[0] ? `fps=${fps},${RELLENO}` : RELLENO,
+      '-vf', fps && fps < base ? `fps=${fps},${RELLENO}` : RELLENO, // si piden menos fps que los del archivo preparado, se reduce aquí
       '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', String(calidad), '-compression_level', '2', '-loop', '0', salida
     ])
     if (codigo !== 0) throw new Error('No se pudo hacer el sticker')
@@ -493,6 +498,7 @@
 
   async function hacerSticker(f, { inicio, duracion, recorte }) {
     const corte = ['-ss', inicio.toFixed(2), '-t', duracion.toFixed(2)]
+    const fps = fpsPara(duracion)
     const nombre = 'entrada' + (f.name.match(/\.\w+$/)?.[0] || '.mp4')
     await ffmpeg.writeFile(nombre, new Uint8Array(await f.arrayBuffer()))
 
@@ -516,7 +522,7 @@
     ffmpeg.on('progress', alProgresar)
     let codigo
     try {
-      codigo = await ffmpeg.exec([...corte, '-i', nombre, '-an', '-vf', filtro(recorte), '-t', duracion.toFixed(2), '-c:v', 'rawvideo', '-f', 'nut', 'fotogramas.nut'])
+      codigo = await ffmpeg.exec([...corte, '-i', nombre, '-an', '-vf', filtro(recorte, fps), '-t', duracion.toFixed(2), '-c:v', 'rawvideo', '-f', 'nut', 'fotogramas.nut'])
     } finally {
       ffmpeg.off('progress', alProgresar)
     }
@@ -530,42 +536,36 @@
     const puntos = [...new Set([0, duracion / 2 - largo / 2, duracion - largo - 0.1].map((t) => Math.max(0, Math.round(t * 10) / 10)))]
     let pesoTotal = 0
     for (const desde of puntos) {
-      pesoTotal += (await comprimir({ desde, segundos: largo, fps: OPCIONES_FPS[0], calidad: 40, salida: 'muestra.webp' })).length
+      pesoTotal += (await comprimir({ desde, segundos: largo, calidad: 40, salida: 'muestra.webp' })).length
     }
     const porSegundo = pesoTotal / (puntos.length * largo)
 
-    // 4) Elige los fps más altos que permitan calidad >= CALIDAD_MINIMA; si ninguno, el más bajo
-    let fps = OPCIONES_FPS[OPCIONES_FPS.length - 1]
-    let indice = -1
-    for (const opcion of OPCIONES_FPS) {
-      const i = mejorCalidad(porSegundo * (opcion / OPCIONES_FPS[0]) * duracion)
-      if (i >= 0 && PESO_RELATIVO[i][0] >= CALIDAD_MINIMA) {
-        fps = opcion
-        indice = i
-        break
-      }
-    }
-    if (indice < 0) {
-      const i = mejorCalidad(porSegundo * (fps / OPCIONES_FPS[0]) * duracion)
-      indice = i >= 0 ? i : PESO_RELATIVO.length - 1
-    }
-
-    // 5) El sticker completo (normalmente una sola vez)
+    // 4) y 5) Los fps están fijos (según la duración): se elige la mejor calidad que quepa en 1 MB.
+    // Solo si NI con la calidad más baja cabe (video muy pesado) se bajan los fps a 10 y luego a 8, para no dejar el sticker sin hacer.
+    const intentosFps = [...new Set([fps, ...(fps > 10 ? [10] : []), 8])]
     let sticker = null
     let intentos = 0
-    for (let i = indice; i < PESO_RELATIVO.length; i++) {
-      intentos++
-      mostrarEstado(i === indice ? 'Haciendo el sticker…' : 'Ajustando el peso del sticker…')
-      sticker = await comprimir({ fps, calidad: PESO_RELATIVO[i][0], salida: 'sticker.webp' })
-      if (sticker.length <= MAX_BYTES) {
-        console.info(`[sticker] ${fps} fps, calidad ${PESO_RELATIVO[i][0]}, ${intentos} intento(s), ${Math.round(sticker.length / 1024)} KB`)
-        break
+    let usados = fps
+    for (const fpsProbar of intentosFps) {
+      usados = fpsProbar
+      let indice = mejorCalidad(porSegundo * (fpsProbar / fps) * duracion)
+      if (indice < 0) indice = PESO_RELATIVO.length - 1
+      for (let i = indice; i < PESO_RELATIVO.length; i++) {
+        intentos++
+        mostrarEstado(intentos === 1 ? 'Haciendo el sticker…' : 'Ajustando el peso del sticker…')
+        sticker = await comprimir({ calidad: PESO_RELATIVO[i][0], salida: 'sticker.webp', fps: fpsProbar, base: fps })
+        if (sticker.length <= MAX_BYTES) {
+          console.info(`[sticker] ${fpsProbar} fps, calidad ${PESO_RELATIVO[i][0]}, ${intentos} intento(s), ${Math.round(sticker.length / 1024)} KB`)
+          break
+        }
+        // Si se pasó, salta a la calidad que debería caber según lo que pesó de verdad
+        const necesario = (MAX_BYTES * 0.9) / sticker.length * PESO_RELATIVO[i][1]
+        const siguiente = PESO_RELATIVO.findIndex(([, r]) => r <= necesario)
+        if (siguiente > i) i = siguiente - 1
       }
-      // Si se pasó, salta a la calidad que debería caber según lo que pesó de verdad
-      const necesario = (MAX_BYTES * 0.9) / sticker.length * PESO_RELATIVO[i][1]
-      const siguiente = PESO_RELATIVO.findIndex(([, r]) => r <= necesario)
-      if (siguiente > i) i = siguiente - 1
+      if (sticker.length <= MAX_BYTES) break
     }
+    if (sticker.length > MAX_BYTES) throw new Error('Ese video es demasiado pesado para hacer el sticker. Prueba con un pedazo más corto.')
 
     for (const n of [nombre, 'fotogramas.nut', 'muestra.webp', 'sticker.webp', 'audio.ogg']) await ffmpeg.deleteFile(n).catch(() => {})
     return { sticker, audio, segundos: duracion }
@@ -1168,6 +1168,9 @@
     if (Number(dura.value) > maxDura) dura.value = maxDura.toFixed(1)
     $('tInicio').textContent = ini.toFixed(1) + ' s'
     $('tDura').textContent = Number(dura.value).toFixed(1) + ' s'
+    $('tipFps').innerHTML = Number(dura.value) < SEGUNDOS_FLUIDOS
+      ? '✨ Menos de 10 s: sale a <b>20 fps</b>, bien fluido.'
+      : '⚠️ Si quieres <b>buena calidad</b>, que el video dure <b>máximo 10 segundos</b>. Con 10 s o más sale a 10 fps y se ve peor.'
   }
   const tramo = () => ({ desde: Number(inicio.value), hasta: Number(inicio.value) + Number(dura.value) })
   inicio.addEventListener('input', () => { actualizarTiempo(); vista.currentTime = tramo().desde })
