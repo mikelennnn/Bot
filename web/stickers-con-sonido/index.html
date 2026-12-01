@@ -353,9 +353,9 @@
     $('chatNombre').textContent = NUM_VIP
   }
   // Mientras esté en true, "Elige un video" solo muestra el aviso de fuera de servicio. Para abrir: false (y PAUSADO=false en lib/web.js)
-  const FUERA_DE_SERVICIO = false
+  const FUERA_DE_SERVICIO = true
   // Hora (UTC) que muestra la cuenta regresiva del aviso. Al llegar a cero NO se abre sola: se abre poniendo FUERA_DE_SERVICIO = false
-  const VOLVEMOS = '2026-12-01T00:01:00Z'
+  const VOLVEMOS = '2026-12-01T23:30:00Z'
   const archivo = $('archivo'), vista = $('vista'), enviar = $('enviar')
   const barra = $('barra'), progreso = $('progreso'), estado = $('estado'), aviso = $('aviso')
 
