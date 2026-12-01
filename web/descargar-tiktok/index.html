@@ -21,11 +21,10 @@
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; padding: 24px 16px; }
   main { width: 100%; max-width: 440px; }
   .atras { display: inline-block; color: var(--gris); text-decoration: none; font-size: .95rem; margin-bottom: 14px; }
-  .logo { display: block; width: 150px; height: 150px; margin: 0 auto 14px; border-radius: 30px; box-shadow: 0 10px 34px rgba(255, 79, 195, .4); }
-  h1 { margin: 0; font-size: 1.5rem; text-align: center; }
+  h1 { margin: 0; font-size: 1.6rem; text-align: center; letter-spacing: .01em; }
   h1 span { color: var(--rosa); }
   .sub { text-align: center; color: var(--gris); margin: 6px 0 20px; font-size: .95rem; }
-  .contador { display: none; margin: 0 0 16px; text-align: center; font-size: .92rem; color: var(--amarillo); }
+  .contador { display: none; margin: -8px 0 16px; text-align: center; font-size: .92rem; color: var(--amarillo); }
   .contador.visible { display: block; }
   .contador b { font-size: 1.05rem; }
   .caja { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 18px; padding: 16px; }
@@ -36,14 +35,28 @@
     background: linear-gradient(135deg, var(--morado), var(--rosa)); }
   button.sec { flex: 0 0 auto; background: transparent; border: 1px solid var(--borde); color: var(--texto); font-weight: 600; padding: 14px 16px; }
   button:disabled { opacity: .55; cursor: default; }
-  .estado { margin: 14px 0 0; text-align: center; font-size: .95rem; color: var(--gris); min-height: 1.3em; }
+  .estado { margin: 12px 0 0; text-align: center; font-size: .95rem; color: var(--gris); }
+  .estado:empty { display: none; }
   .estado.error { color: #ff7b8a; }
-  .resultado { display: none; margin-top: 16px; text-align: center; }
+  .resultado { display: none; margin-top: 16px; }
   .resultado.visible { display: block; }
-  .resultado img { width: 140px; max-height: 200px; object-fit: cover; border-radius: 14px; border: 1px solid var(--borde); }
-  .resultado .tit { margin: 10px 0 2px; font-weight: 700; font-size: .95rem; word-break: break-word; }
-  .resultado .aut { color: var(--gris); font-size: .85rem; margin: 0 0 12px; }
-  .bajar { display: block; text-decoration: none; text-align: center; padding: 15px; border-radius: 12px; font-weight: 800; color: #08240f; background: var(--verde); }
+  .reproductor { width: 100%; max-height: 62vh; border-radius: 14px; background: #000; display: block; }
+  .autor { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
+  .autor img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; background: var(--borde); }
+  .autor b { display: block; font-size: .95rem; }
+  .autor small { color: var(--gris); font-size: .8rem; }
+  .tit { margin: 6px 0 12px; font-size: .92rem; line-height: 1.45; word-break: break-word; color: #e8dcff; }
+  .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 14px; }
+  .nums div { background: #12062a; border: 1px solid var(--borde); border-radius: 10px; padding: 8px 2px; text-align: center; }
+  .nums b { display: block; font-size: .95rem; }
+  .nums span { font-size: .66rem; color: var(--gris); }
+  .grupo { margin-bottom: 12px; }
+  .grupo > p { margin: 0 0 6px; font-size: .8rem; color: var(--gris); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .opciones { display: flex; gap: 8px; }
+  .op { flex: 1; padding: 11px 6px; border-radius: 12px; border: 1px solid var(--borde); background: #12062a; color: var(--gris); font-size: .92rem; font-weight: 600; cursor: pointer; line-height: 1.25; }
+  .op small { display: block; font-weight: 400; font-size: .72rem; opacity: .85; }
+  .op.activa { border-color: var(--rosa); color: #fff; background: rgba(255, 79, 195, .14); }
+  .bajar { width: 100%; margin-top: 4px; padding: 15px; border-radius: 12px; font-weight: 800; color: #08240f; background: var(--verde); }
   details { margin-top: 18px; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 12px 14px; color: var(--gris); font-size: .9rem; line-height: 1.55; }
   summary { cursor: pointer; color: var(--texto); font-weight: 600; }
   .legal { margin-top: 16px; text-align: center; color: var(--gris); font-size: .8rem; line-height: 1.5; }
@@ -53,9 +66,8 @@
 <body>
 <main>
   <a class="atras" href="/">‹ Inicio</a>
-  <img class="logo" src="/img/descargar-tiktok.jpg" alt="Descargar TikTok sin marca de agua" width="150" height="150">
-  <h1>Descargar TikTok <span>sin marca de agua</span></h1>
-  <p class="sub">Pega el link del video y descárgalo limpio.</p>
+  <h1>Descargar <span>TikTok</span></h1>
+  <p class="sub">Sin marca de agua, gratis</p>
   <p class="contador" id="contador">🔥 Hoy se descargaron <b id="contadorN">0</b> videos</p>
 
   <div class="caja">
@@ -65,11 +77,37 @@
       <button type="button" class="sec" id="pegar">Pegar</button>
     </div>
     <p class="estado" id="estado" role="status"></p>
+
     <div class="resultado" id="resultado">
-      <img id="portada" alt="" width="140" height="200">
+      <video class="reproductor" id="reproductor" controls playsinline preload="metadata"></video>
+      <div class="autor">
+        <img id="avatar" alt="" width="38" height="38">
+        <div><b id="autor"></b><small id="musica"></small></div>
+      </div>
       <p class="tit" id="titulo"></p>
-      <p class="aut" id="autor"></p>
-      <a class="bajar" id="bajar" href="#" rel="noopener">⬇️ Descargar sin marca de agua</a>
+      <div class="nums">
+        <div><b id="nVistas">-</b><span>vistas</span></div>
+        <div><b id="nLikes">-</b><span>likes</span></div>
+        <div><b id="nComs">-</b><span>coment.</span></div>
+        <div><b id="nComp">-</b><span>compart.</span></div>
+        <div><b id="nGuard">-</b><span>guardados</span></div>
+      </div>
+
+      <div class="grupo">
+        <p>Qué descargar</p>
+        <div class="opciones" id="tipo">
+          <button type="button" class="op activa" data-v="video">🎬 Video</button>
+          <button type="button" class="op" data-v="audio">🎵 Solo audio</button>
+        </div>
+      </div>
+      <div class="grupo" id="grupoCalidad">
+        <p>Calidad</p>
+        <div class="opciones" id="calidad">
+          <button type="button" class="op activa" data-v="hd">HD<small id="pesoHd"></small></button>
+          <button type="button" class="op" data-v="normal">Normal<small id="pesoNormal"></small></button>
+        </div>
+      </div>
+      <button type="button" class="bajar" id="bajar">⬇️ Descargar</button>
     </div>
   </div>
 
@@ -92,11 +130,13 @@
 
   const estado = (t, error) => { $('estado').textContent = t || ''; $('estado').classList.toggle('error', !!error) }
   const valido = (t) => { try { const u = new URL(t.trim()); return /^https?:$/.test(u.protocol) && /(^|\.)tiktok\.com$/i.test(u.hostname) } catch (e) { return false } }
+  const num = (n) => (Number.isFinite(Number(n)) && n !== undefined && n !== null ? new Intl.NumberFormat('es-MX', { notation: 'compact', maximumFractionDigits: 1 }).format(Number(n)) : '-')
+  const mb = (b) => (Number(b) > 0 ? (Number(b) / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : '')
+  const abs = (u) => (u ? (String(u).startsWith('http') ? String(u) : API + u) : '')
 
   async function leerContador() {
     try {
-      const r = await fetch(`${CONTADOR}/${llaveHoy}`)
-      const d = await r.json()
+      const d = await (await fetch(`${CONTADOR}/${llaveHoy}`)).json()
       if (Number.isFinite(d.count) && d.count > 0) mostrarContador(d.count)
     } catch (e) {}
   }
@@ -108,10 +148,31 @@
     } catch (e) {}
   }
 
-  let actual = null // { video, id }
+  let v = null // datos del video encontrado
+  let tipo = 'video'
+  let calidad = 'hd'
+
+  function elegir(grupo, valor) {
+    for (const b of $(grupo).children) b.classList.toggle('activa', b.dataset.v === valor)
+  }
+  function actualizarOpciones() {
+    $('grupoCalidad').style.display = tipo === 'video' ? '' : 'none'
+    const sinHd = !v.hd || v.hd === v.normal
+    $('calidad').children[0].style.display = sinHd ? 'none' : ''
+    if (sinHd) calidad = 'normal'
+    elegir('calidad', calidad)
+    elegir('tipo', tipo)
+    $('bajar').textContent = tipo === 'audio' ? '⬇️ Descargar audio (MP3)' : `⬇️ Descargar video${calidad === 'hd' && !sinHd ? ' HD' : ''}`
+    $('bajar').disabled = tipo === 'audio' && !v.audio
+  }
+  $('tipo').addEventListener('click', (e) => { const b = e.target.closest('.op'); if (b && v) { tipo = b.dataset.v; actualizarOpciones() } })
+  $('calidad').addEventListener('click', (e) => { const b = e.target.closest('.op'); if (b && v) { calidad = b.dataset.v; actualizarOpciones() } })
+
   async function buscar() {
     const link = $('link').value.trim()
     $('resultado').classList.remove('visible')
+    $('reproductor').pause()
+    v = null
     if (!valido(link)) return estado('Pega un link de TikTok (tiktok.com)', true)
     $('buscar').disabled = true
     estado('Buscando el video…')
@@ -121,12 +182,29 @@
       const d = j && j.data
       if (!j || j.code !== 0 || !d) throw new Error('nodata')
       if (!d.hdplay && !d.play) throw new Error('fotos')
-      const abs = (u) => (u ? (String(u).startsWith('http') ? u : API + u) : '')
-      actual = { video: abs(d.hdplay || d.play), id: String(d.id || 'video').replace(/\D/g, '') || 'video' }
-      $('portada').src = abs(d.cover)
-      $('titulo').textContent = (d.title || '').slice(0, 150) || 'Video de TikTok'
-      $('autor').textContent = d.author ? '@' + (d.author.unique_id || d.author.nickname || '') : ''
-      $('bajar').href = actual.video
+      v = {
+        id: String(d.id || 'video').replace(/\D/g, '') || 'video',
+        normal: abs(d.play || d.hdplay), hd: abs(d.hdplay), audio: abs(d.music || (d.music_info && d.music_info.play)),
+        pesoNormal: d.size, pesoHd: d.hd_size
+      }
+      tipo = 'video'; calidad = 'hd'
+      const vid = $('reproductor')
+      vid.poster = abs(d.cover)
+      vid.src = v.normal
+      $('avatar').src = abs(d.author && d.author.avatar)
+      $('autor').textContent = d.author ? (d.author.nickname || '@' + d.author.unique_id) : ''
+      const m = d.music_info || {}
+      $('musica').textContent = '🎵 ' + String(m.title || 'Sonido original').slice(0, 50)
+      $('titulo').textContent = String(d.title || '').slice(0, 220)
+      $('titulo').style.display = d.title ? '' : 'none'
+      $('nVistas').textContent = num(d.play_count)
+      $('nLikes').textContent = num(d.digg_count)
+      $('nComs').textContent = num(d.comment_count)
+      $('nComp').textContent = num(d.share_count)
+      $('nGuard').textContent = num(d.collect_count)
+      $('pesoHd').textContent = mb(d.hd_size)
+      $('pesoNormal').textContent = mb(d.size)
+      actualizarOpciones()
       $('resultado').classList.add('visible')
       estado('')
     } catch (e) {
@@ -136,37 +214,39 @@
     }
   }
 
-  async function descargar(ev) {
-    ev.preventDefault()
-    if (!actual || $('bajar').dataset.ocupado) return
+  async function descargar() {
+    if (!v || $('bajar').dataset.ocupado) return
+    const url = tipo === 'audio' ? v.audio : calidad === 'hd' && v.hd ? v.hd : v.normal
+    const nombre = `zazzu-tiktok-${v.id}${tipo === 'audio' ? '' : calidad === 'hd' && v.hd ? '-hd' : ''}.${tipo === 'audio' ? 'mp3' : 'mp4'}`
     $('bajar').dataset.ocupado = '1'
+    $('bajar').disabled = true
     estado('Descargando…')
     try {
-      const r = await fetch(actual.video)
+      const r = await fetch(url)
       if (!r.ok) throw new Error('http')
       const blob = await r.blob()
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
-      a.download = `zazzu-tiktok-${actual.id}.mp4`
+      a.download = nombre
       document.body.appendChild(a)
       a.click()
       a.remove()
       setTimeout(() => URL.revokeObjectURL(a.href), 60000)
       estado('✅ Listo, revisa tus descargas')
-      sumarContador()
     } catch (e) {
-      // Si el navegador no deja bajarlo directo, se abre el video en otra pestaña (mantén presionado → descargar)
-      window.open(actual.video, '_blank', 'noopener')
-      estado('Se abrió el video: mantén presionado y elige "Descargar video".')
-      sumarContador()
+      // Si el navegador no deja bajarlo directo, se abre en otra pestaña (mantén presionado → descargar)
+      window.open(url, '_blank', 'noopener')
+      estado('Se abrió en otra pestaña: mantén presionado y elige "Descargar".')
     } finally {
       delete $('bajar').dataset.ocupado
+      $('bajar').disabled = false
+      sumarContador()
     }
   }
 
   $('buscar').addEventListener('click', buscar)
-  $('link').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscar() })
   $('bajar').addEventListener('click', descargar)
+  $('link').addEventListener('keydown', (e) => { if (e.key === 'Enter') buscar() })
   $('pegar').addEventListener('click', async () => {
     try { $('link').value = await navigator.clipboard.readText(); buscar() } catch (e) { estado('Mantén presionado el cuadro y elige "Pegar".') }
   })

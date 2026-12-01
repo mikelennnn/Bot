@@ -84,7 +84,7 @@ Bot de WhatsApp (Baileys) + **página web para hacer stickers con sonido**. La g
 - Historial (datos viejos de producción 1 dic): creación ~49 % → ~70 % tras arreglar ffmpeg; el resto de rechazos eran del detector NSFWJS y iPhone Safari.
 
 ### 2.1c Descargar TikTok (2 dic) — herramienta SIN bot
-- Página `web/descargar-tiktok/index.html` (`/descargar-tiktok`), logo `web/img/descargar-tiktok.jpg` (+ `-chico.jpg` en la tarjeta del inicio). Todo corre en el navegador: llama a `https://www.tikwm.com/api/` (servicio externo, POST `url`+`hd=1`, usa `data.hdplay/play`), baja el video como blob y lo guarda; si el navegador no deja, abre el video en otra pestaña.
+- Página `web/descargar-tiktok/index.html` (`/descargar-tiktok`), título de texto (sin logo grande, a pedido del dueño); el logo `web/img/descargar-tiktok.jpg` (+ `-chico.jpg`) solo va en la tarjeta del inicio. Vista previa con reproductor, autor, vistas/likes/comentarios/compartidos/guardados, y opciones Video o Solo audio (MP3) y HD o Normal (con peso). Todo corre en el navegador: llama a `https://www.tikwm.com/api/` (servicio externo, POST `url`+`hd=1`, usa `data.hdplay/play`), baja el video como blob y lo guarda; si el navegador no deja, abre el video en otra pestaña.
 - Contador "Hoy se descargaron N videos": `api.counterapi.dev/v1/zazzu/tiktok-AAAA-MM-DD` (día de México) y `tiktok-total`; permanente, sin bot. **Sin probar contra los servicios reales** (mi entorno los bloquea; probado con rutas simuladas): si falla el CORS de tikwm o del contador, hay que revisar con el celular.
 - Riesgos ya avisados: depende de tikwm (puede cambiar/caer), va contra los términos de TikTok y complica AdSense/monetización.
 
