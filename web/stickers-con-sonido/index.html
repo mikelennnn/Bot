@@ -690,6 +690,18 @@
     nudenet = null
     if (pendiente) pendiente.then((ses) => ses.release?.()).catch(() => {})
   }
+  // Recuperación para teléfonos justos de memoria: reinicia el detector y, en el último intento, también apaga ffmpeg
+  // (libera cientos de MB; se vuelve a cargar solo antes de hacer el sticker).
+  async function recrearDetector(apagarFfmpeg) {
+    soltarNudeNet()
+    if (apagarFfmpeg && ffmpeg) {
+      try { ffmpeg.terminate() } catch (e) {}
+      ffmpeg = null
+      cargando = null
+    }
+    await esperar(400)
+    return cargarNudeNet()
+  }
 
   async function sacarCuadros(f, { inicio, duracion, recorte }) {
     const cuantos = Math.max(1, Math.ceil(duracion - 0.01)) // 5 s → 5 cuadros, 10 s → 10, 20 s → 20
@@ -798,6 +810,7 @@
     videoSinColor = false
     let sumaCroma = 0, conCroma = 0
     const sospechosos = []
+    let nivelRecuperacion = 0
     const necesarios = Math.min(CUADROS_PARA_RECHAZAR, cuadros.length)
     try {
       for (let i = 0; i < cuadros.length; i++) {
@@ -805,12 +818,18 @@
         avance(((i + 1) / cuadros.length) * 100)
         await esperar(0) // deja que el teléfono dibuje el avance entre cuadros
         let r
-        try {
-          r = await puntuarCuadro(sesion, cuadros[i])
-        } catch (e) { // un fallo suelto (poca memoria): se reintenta una vez
-          console.warn('[revisión] reintentando un cuadro', e)
-          await esperar(300)
-          r = await puntuarCuadro(sesion, cuadros[i])
+        for (;;) {
+          try {
+            r = await puntuarCuadro(sesion, cuadros[i])
+            break
+          } catch (e) { // fallo (casi siempre poca memoria): 1.º reinicia el detector, 2.º además apaga ffmpeg; si sigue, error
+            console.warn('[revisión] falló un cuadro (recuperación ' + nivelRecuperacion + ')', e)
+            if (nivelRecuperacion >= 2) throw e
+            nivelRecuperacion++
+            mostrarEstado('Liberando memoria del teléfono…')
+            sesion = await recrearDetector(nivelRecuperacion === 2)
+            mostrarEstado(`Revisando el video… ${i + 1} de ${cuadros.length}`)
+          }
         }
         if (r.marcado) {
           sospechosos.push({ parte: r.parte, puntos: r.puntos, segundo: i })
@@ -829,7 +848,8 @@
       return null
     } catch (e) {
       console.warn('[revisión] falló al revisar', e)
-      throw new Error('Tu teléfono no pudo revisar el video. Cierra otras apps y vuelve a intentar.')
+      const detalle = String(e?.message || e).replace(/\s+/g, ' ').slice(0, 70)
+      throw new Error(`Tu teléfono no pudo revisar el video. Cierra otras apps y vuelve a intentar. (Detalle: ${detalle})`)
     } finally {
       soltarNudeNet()
     }
@@ -1298,6 +1318,11 @@
       sinPorcentaje()
       const datosVideo = { inicio: tramo().desde, duracion: Number(dura.value), recorte }
       const hallazgo = await esProhibido(f, datosVideo)
+      if (!hallazgo && !ffmpeg) { // se apagó para liberar memoria: se vuelve a cargar para hacer el sticker
+        mostrarEstado('Preparando el conversor otra vez…')
+        sinPorcentaje()
+        await cargarConversor()
+      }
       if (hallazgo) throw new Error(`Ese video parece tener contenido prohibido (porno o desnudez). No se puede mandar. (Detectó: ${hallazgo.parte}, ${Math.round(hallazgo.puntos * 100)} % en el segundo ${hallazgo.segundo + 1}, en ${hallazgo.cuadros} ${hallazgo.cuadros === 1 ? 'cuadro' : 'cuadros'})`)
       const resultado = await hacerSticker(f, datosVideo)
 
