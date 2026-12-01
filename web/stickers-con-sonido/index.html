@@ -606,31 +606,86 @@
   // Todo pasa en el celular (no gasta nada del bot): ffmpeg saca 1 cuadro por cada segundo del pedazo elegido (fps=1)
   // y NudeNet (modelo 320n.onnx, 12 MB, con onnxruntime-web) revisa cada cuadro.
   // Si UN solo cuadro llega al 30 % de desnudez, el video se rechaza.
+  // Pensado para celulares viejos o lentos: librería compatible con navegadores sin SIMD, un cuadro a la vez, poca memoria,
+  // varias fuentes de descarga, avance a la vista y la memoria se libera al terminar. Si no se puede revisar, NO se deja pasar.
   const UMBRAL_DESNUDEZ = 0.30
-  const ORT = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist'
-  const MODELO_NUDENET = '/modelos/320n.onnx'
+  const ORT_FUENTES = ['https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist', 'https://unpkg.com/onnxruntime-web@1.18.0/dist']
+  const MODELO_FUENTES = ['/modelos/320n.onnx', 'https://cdn.jsdelivr.net/gh/mikelennnn/Bot@main/web/modelos/320n.onnx']
   const LADO = 320 // tamaño que espera el modelo
   // Partes expuestas que cuentan (posición en la lista de clases del modelo): glúteos, pecho femenino, genitales femeninos, ano, genitales masculinos
   const CLASES_EXPUESTAS = new Set([2, 3, 4, 6, 14])
   let nudenet = null
+  let videoSinColor = false // true si el video original casi no tiene color
+  const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms))
   const cargarScript = (src) => new Promise((ok, mal) => {
     const el = document.createElement('script')
     el.src = src
     el.onload = ok
-    el.onerror = mal
+    el.onerror = () => { el.remove(); mal(new Error('no cargó ' + src)) }
     document.head.appendChild(el)
   })
+  // fetch con tiempo máximo (compatible con navegadores viejos, que no tienen AbortSignal.timeout)
+  async function bajar(url, ms, metodo = 'GET') {
+    const control = new AbortController()
+    const reloj = setTimeout(() => control.abort(), ms)
+    try {
+      const r = await fetch(url, { method: metodo, signal: control.signal })
+      if (!r.ok) throw new Error('respondió ' + r.status)
+      return metodo === 'HEAD' ? r : await r.arrayBuffer()
+    } finally {
+      clearTimeout(reloj)
+    }
+  }
+  async function cargarMotor() {
+    if (window.ort) return
+    let ultimo
+    for (const base of ORT_FUENTES) {
+      try {
+        await bajar(`${base}/ort.wasm.min.js`, 8000, 'HEAD') // ¿responde esta fuente?
+        await cargarScript(`${base}/ort.wasm.min.js`)
+        window.ort.env.wasm.wasmPaths = base + '/'
+        window.ort.env.wasm.numThreads = 1 // un solo hilo: no hace falta ninguna configuración especial del sitio
+        return
+      } catch (e) {
+        ultimo = e
+      }
+    }
+    throw ultimo || new Error('no se pudo cargar el motor')
+  }
+  async function bajarModelo() {
+    let ultimo
+    for (let vuelta = 0; vuelta < 2; vuelta++) {
+      for (const fuente of MODELO_FUENTES) {
+        try {
+          const datos = await bajar(fuente, 90000)
+          if (datos.byteLength < 1e6) throw new Error('el modelo llegó incompleto')
+          return new Uint8Array(datos)
+        } catch (e) {
+          ultimo = e
+        }
+      }
+      await esperar(1500)
+    }
+    throw ultimo
+  }
   function cargarNudeNet() {
     if (!nudenet) {
       nudenet = (async () => {
-        await cargarScript(`${ORT}/ort.wasm.min.js`)
-        window.ort.env.wasm.wasmPaths = ORT + '/'
-        window.ort.env.wasm.numThreads = 1 // un solo hilo: así no hace falta ninguna configuración especial del sitio
-        return window.ort.InferenceSession.create(MODELO_NUDENET, { executionProviders: ['wasm'] })
+        if (typeof WebAssembly !== 'object') throw Object.assign(new Error('sin WebAssembly'), { viejo: true })
+        await cargarMotor()
+        const modelo = await bajarModelo()
+        // Opciones que gastan menos memoria: importan en celulares con poca RAM
+        return window.ort.InferenceSession.create(modelo, { executionProviders: ['wasm'], graphOptimizationLevel: 'all', enableCpuMemArena: false, enableMemPattern: false })
       })()
       nudenet.catch(() => (nudenet = null))
     }
     return nudenet
+  }
+  // Libera la memoria del detector (para que el teléfono tenga espacio al hacer el sticker)
+  function soltarNudeNet() {
+    const pendiente = nudenet
+    nudenet = null
+    if (pendiente) pendiente.then((ses) => ses.release?.()).catch(() => {})
   }
 
   async function sacarCuadros(f, { inicio, duracion, recorte }) {
@@ -656,21 +711,44 @@
     return cuadros
   }
 
+  // Abre el cuadro PNG como imagen (con un método de respaldo para navegadores sin createImageBitmap)
+  async function abrirCuadro(png) {
+    const blob = new Blob([png], { type: 'image/png' })
+    if (window.createImageBitmap) {
+      try {
+        const img = await createImageBitmap(blob)
+        return { fuente: img, ancho: img.width, alto: img.height, cerrar: () => img.close?.() }
+      } catch (e) {}
+    }
+    const url = URL.createObjectURL(blob)
+    try {
+      const img = new Image()
+      await new Promise((ok, mal) => { img.onload = ok; img.onerror = () => mal(new Error('no se pudo abrir el cuadro')); img.src = url })
+      return { fuente: img, ancho: img.naturalWidth, alto: img.naturalHeight, cerrar: () => {} }
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
+
   // Puntuación de desnudez de un cuadro (0 a 1): la más alta entre las partes expuestas que detecta NudeNet
   const lienzoNudeNet = document.createElement('canvas')
   lienzoNudeNet.width = lienzoNudeNet.height = LADO
   async function puntuarCuadro(sesion, cuadroPng) {
-    const img = await createImageBitmap(new Blob([cuadroPng], { type: 'image/png' }))
+    const img = await abrirCuadro(cuadroPng)
     const ctx = lienzoNudeNet.getContext('2d', { willReadFrequently: true })
     ctx.fillStyle = '#000' // el modelo espera la imagen cuadrada: se rellena de negro abajo/derecha (igual que NudeNet)
     ctx.fillRect(0, 0, LADO, LADO)
-    const k = LADO / Math.max(img.width, img.height)
-    ctx.drawImage(img, 0, 0, img.width * k, img.height * k)
-    img.close?.()
+    const k = LADO / Math.max(img.ancho, img.alto)
+    ctx.drawImage(img.fuente, 0, 0, img.ancho * k, img.alto * k)
+    img.cerrar()
     const px = ctx.getImageData(0, 0, LADO, LADO).data
     const n = LADO * LADO
     const entrada = new Float32Array(3 * n)
+    let croma = 0, claros = 0 // cuánto color tiene el cuadro (solo se miran los píxeles que no son casi negros)
     for (let i = 0; i < n; i++) {
+      const rojo = px[i * 4], verde = px[i * 4 + 1], azul = px[i * 4 + 2]
+      const alto = Math.max(rojo, verde, azul)
+      if (alto > 40) { croma += alto - Math.min(rojo, verde, azul); claros++ }
       // Orden azul-verde-rojo: así es como NudeNet le pasa la imagen al modelo (con rojo-verde-azul daría otros números)
       entrada[i] = px[i * 4 + 2] / 255
       entrada[n + i] = px[i * 4 + 1] / 255
@@ -690,28 +768,52 @@
       }
       if (CLASES_EXPUESTAS.has(mejor) && mejorPuntos > maximo) maximo = mejorPuntos
     }
-    return maximo
+    return { puntos: maximo, croma: claros > n * 0.05 ? croma / claros : null }
   }
 
-  // true si algún cuadro llega al umbral. Si NO se pueden sacar los cuadros, lanza error (sin cuadros tampoco se puede hacer el sticker).
-  // Si el modelo no carga o falla, no se le impide a la gente hacer su sticker (se avisa en la consola).
+  // true si algún cuadro llega al umbral. Lanza error (y NO deja pasar el video) si no se pueden sacar los cuadros
+  // o si este teléfono no logra correr el detector.
   async function esProhibido(f, opciones) {
     const cuadros = await sacarCuadros(f, opciones)
     let sesion
     try {
+      mostrarEstado('Preparando la revisión…')
       sesion = await cargarNudeNet()
     } catch (e) {
       console.warn('[revisión] no se pudo cargar NudeNet', e)
-      return false
+      throw new Error(e?.viejo
+        ? 'Tu navegador es muy viejo para revisar el video. Actualízalo o usa Chrome.'
+        : 'No se pudo cargar el revisor de contenido. Revisa tu internet y vuelve a intentar.')
     }
+    videoSinColor = false
+    let sumaCroma = 0, conCroma = 0
     try {
-      for (const cuadro of cuadros) {
-        if ((await puntuarCuadro(sesion, cuadro)) >= UMBRAL_DESNUDEZ) return true
+      for (let i = 0; i < cuadros.length; i++) {
+        mostrarEstado(`Revisando el video… ${i + 1} de ${cuadros.length}`)
+        avance(((i + 1) / cuadros.length) * 100)
+        await esperar(0) // deja que el teléfono dibuje el avance entre cuadros
+        let r
+        try {
+          r = await puntuarCuadro(sesion, cuadros[i])
+        } catch (e) { // un fallo suelto (poca memoria): se reintenta una vez
+          console.warn('[revisión] reintentando un cuadro', e)
+          await esperar(300)
+          r = await puntuarCuadro(sesion, cuadros[i])
+        }
+        if (r.puntos >= UMBRAL_DESNUDEZ) return true
+        if (r.croma !== null) { sumaCroma += r.croma; conCroma++ }
       }
+      // Casi sin color en todos los cuadros: el video original ya es blanco y negro (se avisa en la vista previa)
+      const cromaMedio = conCroma ? sumaCroma / conCroma : null
+      videoSinColor = cromaMedio !== null && cromaMedio < 5
+      console.info('[revisión] color medio de los cuadros:', cromaMedio === null ? 'sin datos' : cromaMedio.toFixed(1) + ' de 255', videoSinColor ? '(video en blanco y negro)' : '')
+      return false
     } catch (e) {
-      console.warn('[revisión] falló al revisar un cuadro', e)
+      console.warn('[revisión] falló al revisar', e)
+      throw new Error('Tu teléfono no pudo revisar el video. Cierra otras apps y vuelve a intentar.')
+    } finally {
+      soltarNudeNet()
     }
-    return false
   }
 
   // ---------- Vista previa: simula cómo se verá el sticker en el chat del canal ----------
@@ -724,7 +826,8 @@
     img.src = urlImg
     $('chatIcono').style.display = audio ? 'grid' : 'none'
     const donde = VIP ? 'Así le llegará al ' + NUM_VIP + '.' : 'Así se verá en el canal.'
-    $('chatTip').innerHTML = audio ? donde + ' <b>Toca el sticker</b> para oírlo.' : donde + ' Este video no tiene sonido.'
+    $('chatTip').innerHTML = (audio ? donde + ' <b>Toca el sticker</b> para oírlo.' : donde + ' Este video no tiene sonido.') +
+      (videoSinColor ? ' <b>ℹ️ Tu video original ya es blanco y negro</b> (casi no tiene color), por eso el sticker sale así.' : '')
     $('chatMandar').textContent = VIP ? '⚡ Enviar con prioridad' : '✅ Enviar al canal'
     $('chatHora').textContent = '👁 1 · ' + new Date().toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
     $('chat').classList.add('abierto')
@@ -1107,8 +1210,8 @@
     if (!f.type.startsWith('video/')) { mostrarEstado('Ese archivo no es un video', 'error'); archivo.value = ''; return }
     $('nombre').textContent = f.name
     enviar.disabled = true
-    cargarConversor().catch(() => {}) // empieza a descargar el conversor mientras eligen
-    cargarNudeNet().catch(() => {}) // y el detector de contenido prohibido
+    // Se descargan uno tras otro (no juntos): así un celular con poca memoria no se satura
+    cargarConversor().then(() => cargarNudeNet()).catch(() => {})
 
     // Copia el video a la memoria de la página YA: en Android, Chrome puede quitar el permiso
     // de leer el archivo original al rato ("The requested file could not be read")
