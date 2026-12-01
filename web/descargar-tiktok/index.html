@@ -123,10 +123,9 @@
 (() => {
   const $ = (id) => document.getElementById(id)
   const API = 'https://www.tikwm.com'
-  // Contador público y permanente (no depende de nuestro servidor): una cifra por día (día de México) y un total
-  const CONTADOR = 'https://api.counterapi.dev/v1/zazzu'
-  const dia = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Mexico_City' })
-  const llaveHoy = 'tiktok-' + dia
+  // Contador de descargas: lo lleva el bot (solo cuenta; el video NO pasa por el bot) y se guarda para siempre
+  const BOT = 'https://xt6l4ie7no4k-production-fisvgpy4.us-central1.suga.run'
+  const BOT_API = location.origin === BOT ? '' : BOT
 
   const estado = (t, error) => { $('estado').textContent = t || ''; $('estado').classList.toggle('error', !!error) }
   const valido = (t) => { try { const u = new URL(t.trim()); return /^https?:$/.test(u.protocol) && /(^|\.)tiktok\.com$/i.test(u.hostname) } catch (e) { return false } }
@@ -134,17 +133,17 @@
   const mb = (b) => (Number(b) > 0 ? (Number(b) / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : '')
   const abs = (u) => (u ? (String(u).startsWith('http') ? String(u) : API + u) : '')
 
+  function mostrarContador(n) { if (n > 0) { $('contadorN').textContent = n.toLocaleString('es-MX'); $('contador').classList.add('visible') } }
   async function leerContador() {
     try {
-      const d = await (await fetch(`${CONTADOR}/${llaveHoy}`)).json()
-      if (Number.isFinite(d.count) && d.count > 0) mostrarContador(d.count)
+      const d = await (await fetch(BOT_API + '/api/info')).json()
+      if (Number.isFinite(d.tiktokHoy)) mostrarContador(d.tiktokHoy)
     } catch (e) {}
   }
-  function mostrarContador(n) { $('contadorN').textContent = n.toLocaleString('es-MX'); $('contador').classList.add('visible') }
   async function sumarContador() {
     try {
-      const [h] = await Promise.all([fetch(`${CONTADOR}/${llaveHoy}/up`).then((r) => r.json()), fetch(`${CONTADOR}/tiktok-total/up`).catch(() => {})])
-      if (Number.isFinite(h.count)) mostrarContador(h.count)
+      const d = await (await fetch(BOT_API + '/api/tiktok/descarga', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '{}' })).json()
+      if (Number.isFinite(d.hoy)) mostrarContador(d.hoy)
     } catch (e) {}
   }
 

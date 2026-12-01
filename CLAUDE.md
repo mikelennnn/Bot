@@ -79,13 +79,13 @@ Bot de WhatsApp (Baileys) + **página web para hacer stickers con sonido**. La g
 
 ### 2.1b Contador de stickers (2 dic) — reemplazó a los avisos anónimos
 - Los avisos anónimos (`/api/evento`, logs `[evento]`/`[eventos]`) se **quitaron** a pedido del dueño (también el texto en `/privacidad`). Ya no hay forma de saber por logs cuántos intentos fallan en los celulares.
-- **Único log de conteo:** `[stickers] hoy N · total M` en cada sticker recibido y `[stickers] al arrancar: …`. Se lee con `get_logs` y `q: "[stickers]"`.
+- **Logs de conteo:** `[stickers] hoy N · total M` (y `[tiktok] …` para descargas) en cada sticker recibido y `[stickers] al arrancar: …`. Se lee con `get_logs` y `q: "[stickers]"`.
 - **Persistencia:** `SESION_DIR/contador.json` (volumen `/data` de Suga) = `{total, dias:{"AAAA-MM-DD": n}}` (día de México). Nunca se reinicia; escritura atómica (tmp + rename), y se guarda también al apagar (SIGTERM/SIGINT) para no perder nada con cada push. Lee el formato viejo (`{dia, n}`). `/api/info` sigue dando `hoy`.
 - Historial (datos viejos de producción 1 dic): creación ~49 % → ~70 % tras arreglar ffmpeg; el resto de rechazos eran del detector NSFWJS y iPhone Safari.
 
 ### 2.1c Descargar TikTok (2 dic) — herramienta SIN bot
 - Página `web/descargar-tiktok/index.html` (`/descargar-tiktok`), título de texto (sin logo grande, a pedido del dueño); el logo `web/img/descargar-tiktok.jpg` (+ `-chico.jpg`) solo va en la tarjeta del inicio. Vista previa con reproductor, autor, vistas/likes/comentarios/compartidos/guardados, y opciones Video o Solo audio (MP3) y HD o Normal (con peso). Todo corre en el navegador: llama a `https://www.tikwm.com/api/` (servicio externo, POST `url`+`hd=1`, usa `data.hdplay/play`), baja el video como blob y lo guarda; si el navegador no deja, abre el video en otra pestaña.
-- Contador "Hoy se descargaron N videos": `api.counterapi.dev/v1/zazzu/tiktok-AAAA-MM-DD` (día de México) y `tiktok-total`; permanente, sin bot. **Sin probar contra los servicios reales** (mi entorno los bloquea; probado con rutas simuladas): si falla el CORS de tikwm o del contador, hay que revisar con el celular.
+- Contador "Hoy se descargaron N videos": lo lleva el **bot** (solo cuenta; el video no pasa por él). La página manda `POST /api/tiktok/descarga` tras cada descarga y lee `tiktokHoy` de `/api/info`. Se guarda en `SESION_DIR/descargas_tiktok.json` (permanente, igual que stickers), tope 10 avisos/min por IP. Log: `[tiktok] hoy N · total M` (`get_logs` con `q: "[tiktok]"`). Se probó antes `counterapi.dev` y no funcionó para el dueño. Probado todo con rutas simuladas; tikwm real lo probó el dueño ("funciona").
 - Riesgos ya avisados: depende de tikwm (puede cambiar/caer), va contra los términos de TikTok y complica AdSense/monetización.
 
 ### 2.2 Detalles técnicos que costó descubrir
